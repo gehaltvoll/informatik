@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+  Einsatztyp: Lernmaterial Informatik, Gymnasium (Schüler:innen), Desktop und Handy
+  Inhalt: Teil 1 signierte Nachricht (Fingerabdruck/Hash + Signatur), Teil 2 Login per Challenge-Response (wie SSH)
+  Mathematik: Mini-RSA p=11, q=13, n=143, e=7, d=103; Spielzeug-Hash = Summe der Zeichencodes mod 143
+  Interaktivität: Schritt-für-Schritt-Simulation mit Ablaufliste aller Schritte, Vor/Zurück, Szenarien mit Mallory (Fälschung, Raten, Replay), kein Quiz
+  Überarbeitung 2 (eindeutig, was womit verschlüsselt ist): Vergleichstabelle Authentifizierung/Geheimhaltung, Zustand auf jedem Wert (offen / verschlüsselt mit privatem / entschlüsselt mit öffentlichem Schlüssel), Operationsdiagramm Eingabe → Schlüssel → Ausgabe, Hinweis Signieren = Fachbegriff
+  Überarbeitung 1 (verständlicher): einfache Sprache, pro Schritt: wer handelt + ein Satz + eine Formel; aktive Person hervorgehoben, neue Dinge mit «neu» markiert; ausführliche Rechnung aufklappbar
+  Datenhaltung: keine
+  Design: Variante «Ruhig» gewählt (Nord hell/dunkel nach System), Variante «Technisch» und Umschalter entfernt
+  Ansprache: Sie-Form, keine Geviertstriche
+  Veröffentlicht: gehaltvoll/informatik, kryptologie/Authentifizierung mit Schlüsselpaar.html
+-->
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authentifizierung mit Schlüsselpaar</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+/* VOICE everyday learning, ruhig und klar
+   IDEA ein Versuchsaufbau: zwei Personen, eine öffentliche Leitung, ein Ablaufplan daneben
+   PICTURE die Bühne Absender | Leitung | Empfänger; wer gerade handelt, leuchtet
+   COLOUR Nord: Snow Storm/Polar Night, Frost als Akzent, Aurora für privat/öffentlich/Status
+   TYPE Open Sans + Google Sans Code
+   LAYOUT Ablaufliste links, Bühne + Erklärkarte rechts; Handy: Liste als Leiste, alles gestapelt */
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;--nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;--nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  color-scheme:light dark;
+  --bg:light-dark(var(--nord6),var(--nord0));
+  --surface:light-dark(var(--nord5),var(--nord1));
+  --line:light-dark(var(--nord4),var(--nord2));
+  --ink:light-dark(var(--nord0),var(--nord6));
+  --muted:light-dark(var(--nord3),var(--nord4));
+  --accent:light-dark(var(--nord10),var(--nord8));
+  --head-bg:var(--bg);--head-ink:var(--ink);--head-muted:var(--muted);
+  --code-bg:light-dark(#fff,var(--nord1));--code-ink:var(--ink);--code-line:var(--line);
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+  --label:var(--font);--r:16px;--fx:-48px;--fy:0px
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--font);overflow-x:clip}
+button,input{font:inherit;color:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{line-height:1.12;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);font-weight:700}
+h3{font-size:22px;font-weight:700}
+p{margin:.6em 0;max-width:70ch}
+code,pre{font-family:var(--mono)}
+code{font-size:.9em;background:var(--surface);padding:.05em .35em;border-radius:4px}
+.head{background:var(--head-bg);color:var(--head-ink);border-bottom:1px solid var(--line)}
+.head .wrap{display:block}
+.head p{color:var(--head-muted);margin-bottom:0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line);border-radius:calc(var(--r) + 4px);background:var(--surface)}
+.head .seg{background:transparent;border-color:color-mix(in srgb,var(--head-ink) 25%,transparent)}
+.seg button{min-height:40px;padding:6px 14px;border:0;border-radius:var(--r);background:transparent;cursor:pointer;font-family:var(--label);font-size:15px}
+.seg button[aria-pressed=true]{background:var(--accent);color:light-dark(#fff,var(--nord0));font-weight:600}
+.head .seg button[aria-pressed=true]{background:var(--nord8);color:var(--nord0)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--nord13);outline-offset:2px}
+.lbl{font-family:var(--label);font-size:14px;color:var(--muted)}
+/* Schlüssel-Band */
+.keys .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.rule{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.rule div{border-radius:var(--r);padding:14px 16px;border:2px solid}
+.rule .a{border-color:var(--nord14);background:color-mix(in srgb,var(--nord14) 16%,transparent)}
+.rule .b{border-color:var(--nord15);background:color-mix(in srgb,var(--nord15) 16%,transparent)}
+.rule b{display:block;font-size:16px}
+.rule span{font-size:15px}
+.keycard{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--code-line);border-radius:var(--r);padding:18px 20px}
+.keycard table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:15px}
+.keycard td{padding:7px 4px;border-bottom:1px solid var(--code-line)}
+.keycard td:last-child{text-align:right;white-space:nowrap}
+.keycard tr:last-child td{border-bottom:0}
+.tag{display:inline-block;font-family:var(--font);font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;color:var(--nord0);margin-left:6px}
+.tag.pub{background:var(--nord14)}.tag.priv{background:var(--nord15)}
+.scroll{overflow-x:auto}
+.cmp{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--line)}
+.cmp thead th{font-size:14px;font-weight:600;color:var(--muted)}
+.cmp tbody th{font-weight:700}
+.cmp tr.here{background:color-mix(in srgb,var(--nord9) 14%,transparent)}
+.kp{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:8px;border:2px solid;font-weight:400}
+.kp.priv{border-color:var(--nord15);background:color-mix(in srgb,var(--nord15) 18%,transparent)}
+.kp.pub{border-color:var(--nord14);background:color-mix(in srgb,var(--nord14) 20%,transparent)}
+.kp .ic,.st .ic{width:16px;height:16px;flex:none}
+.note{font-size:16px;margin-top:14px;padding:12px 14px;border-radius:calc(var(--r) - 4px);border:2px solid var(--nord13);background:color-mix(in srgb,var(--nord13) 18%,transparent)}
+@media (max-width:600px){.cmp thead{display:none}.cmp tr{display:grid;padding:8px 0}.cmp th,.cmp td{border:0;padding:3px 6px}.cmp td::before{content:attr(data-l);display:block;font-size:13px;color:var(--muted)}}
+/* Simulation */
+.sim{border-top:1px solid var(--line)}
+.sim:nth-of-type(odd){background:var(--surface)}
+.goal{font-size:18px}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin:14px 0 22px}
+.ctrl label{display:grid;gap:4px}
+.ctrl input{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--nord3);border-radius:var(--r);background:var(--bg);width:min(340px,100%)}
+.btn{min-height:44px;padding:8px 16px;border:1px solid var(--accent);border-radius:var(--r);background:transparent;cursor:pointer;font-weight:600;color:var(--accent)}
+.simgrid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;align-items:start}
+.steplist{list-style:none;margin:0;padding:0;display:grid;gap:6px;position:sticky;top:16px}
+.steplist button{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;width:100%;text-align:left;padding:8px 10px;border:1px solid transparent;border-radius:calc(var(--r) - 4px);background:transparent;cursor:pointer;font-size:15px;line-height:1.35;color:var(--muted)}
+.steplist .n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--nord9);font-family:var(--label);font-size:13px;font-weight:600;color:var(--ink)}
+.steplist .done .n{background:color-mix(in srgb,var(--nord9) 35%,transparent)}
+.steplist .done{color:var(--ink)}
+.steplist [aria-current=step]{background:var(--bg);border-color:var(--accent);color:var(--ink);font-weight:600}
+.steplist [aria-current=step] .n{background:var(--nord9);color:var(--nord0)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.8fr) minmax(0,1fr);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);min-height:280px;overflow:hidden}
+.actor,.wire{transition:opacity .3s,background-color .3s}
+.stage.focus>:not(.act){opacity:.45}
+.actor{padding:16px}
+.actor.act,.wire.act{background:color-mix(in srgb,var(--nord9) 14%,var(--bg))}
+.who{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;background:var(--c);color:var(--nord0)}
+.act .av{box-shadow:0 0 0 4px var(--bg),0 0 0 7px var(--accent)}
+.who small{display:block;color:var(--muted);font-size:14px;line-height:1.3}
+.chips{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chip{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:8px 12px;border-radius:calc(var(--r) - 4px);border:1px solid var(--line);background:var(--surface);font-size:15px;line-height:1.35}
+.chip .cl{font-family:var(--label);font-size:13px;color:var(--muted);flex-basis:100%;padding-right:40px}
+.chip b{font-family:var(--mono);font-weight:600;overflow-wrap:anywhere}
+.chip .ic{width:18px;height:18px;flex:none}
+.chip.priv{border:2px solid var(--nord15);background:color-mix(in srgb,var(--nord15) 18%,var(--bg))}
+.chip.pub{border:2px solid var(--nord14);background:color-mix(in srgb,var(--nord14) 20%,var(--bg))}
+.chip.sig{border:2px solid var(--nord15);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--nord15) 26%,var(--bg)) 0 8px,color-mix(in srgb,var(--nord15) 14%,var(--bg)) 8px 16px)}
+.chip.dec{border:2px solid var(--nord14);background:color-mix(in srgb,var(--nord14) 14%,var(--bg))}
+.chip.fake{border:2px dashed var(--nord12)}
+.st{flex-basis:100%;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;line-height:1.3}
+.st.open{color:var(--muted);font-weight:400}
+.st.enc{color:light-dark(#6d4a66,var(--nord15))}
+.st.dec{color:light-dark(#4e6a3a,var(--nord14))}
+.st.fake{color:light-dark(#8a4a30,var(--nord12))}
+.op{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.opk{display:grid;justify-items:center;gap:2px;text-align:center;padding:8px 12px;border-radius:calc(var(--r) - 4px);border:2px solid;font-size:14px;max-width:200px}
+.opk .verb{font-weight:700;font-size:15px}
+.opk .kn{display:flex;align-items:center;gap:5px}
+.opk .ar{font-size:24px;line-height:1;color:var(--accent);font-weight:700}
+.opk.priv{border-color:var(--nord15);background:color-mix(in srgb,var(--nord15) 18%,var(--bg))}
+.opk.pub{border-color:var(--nord14);background:color-mix(in srgb,var(--nord14) 20%,var(--bg))}
+.opk.hash{border-style:dashed;border-color:var(--nord3)}
+@media (max-width:640px){.op{grid-template-columns:1fr}.opk{max-width:none;grid-template-columns:auto auto auto;justify-content:center;gap:8px}.opk .ar{transform:rotate(90deg)}}
+.chip.none{border:2px dashed var(--nord3)}
+.chip.ok{background:var(--nord14);border-color:var(--nord14);color:var(--nord0)}
+.chip.bad{background:var(--nord11);border-color:var(--nord11);color:var(--nord0)}
+.chip.ok .cl,.chip.bad .cl{color:var(--nord0);font-size:15px;font-weight:700}
+.chip.new{animation:pop .45s ease;box-shadow:0 0 0 2px var(--nord13)}
+.chip.new::after{content:"neu";position:absolute;top:6px;right:8px;font-family:var(--font);font-size:12px;font-weight:700;padding:0 7px;border-radius:99px;background:var(--nord13);color:var(--nord0)}
+.wire{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:34px 8px 16px;border-inline:1px dashed var(--line)}
+.wire .rail{position:absolute;left:8px;right:8px;top:50%;border-top:3px dotted var(--nord9)}
+.wire .lbl{position:absolute;top:8px;left:0;right:0;text-align:center;font-size:13px}
+.pkt{position:relative;z-index:1;display:grid;gap:6px;width:100%;max-width:220px;padding:8px;border-radius:var(--r);background:var(--bg);box-shadow:0 0 0 3px var(--bg)}
+.pkt .dir{text-align:center;font-weight:700;color:var(--accent);font-size:22px;line-height:1}
+.pkt.fly{animation:fly .7s cubic-bezier(.2,.7,.2,1)}
+.pkt.l{--fx:48px}
+.mal{position:relative;z-index:1;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;background:var(--bg);padding:4px 10px;border-radius:var(--r);border:2px solid var(--nord12)}
+.mal .av{width:32px;height:32px;font-size:15px}
+.card{margin-top:16px;background:var(--bg);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:var(--r);padding:18px 20px}
+.card .num{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--label);font-size:14px;color:var(--muted);margin-bottom:6px}
+.whotag{font-family:var(--font);font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--c);color:var(--nord0)}
+.card p{margin:8px 0 0;font-size:18px}
+.card .why{font-size:16px;color:var(--muted)}
+.formula{margin-top:14px;padding:12px 14px;border-radius:calc(var(--r) - 4px);background:var(--code-bg);color:var(--code-ink);border:1px solid var(--code-line);font-family:var(--mono);font-size:clamp(16px,2.2vw,20px);overflow-x:auto;white-space:nowrap}
+.formula:empty{display:none}
+.formula .r{font-weight:600;color:light-dark(var(--nord10),var(--nord8))}
+.result{margin-top:14px;padding:12px 16px;border-radius:calc(var(--r) - 4px);font-weight:700;font-size:18px;color:var(--nord0)}
+.result:empty{display:none}
+.result.ok{background:var(--nord14)}.result.bad{background:var(--nord11)}
+details{margin-top:12px}
+details[hidden]{display:none}
+summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:32px;padding-top:4px}
+pre.calc{margin:8px 0 0;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--code-line);border-radius:var(--r);padding:14px 16px;font-size:14.5px;line-height:1.6;overflow-x:auto;white-space:pre}
+pre.calc .c{font-style:italic;color:light-dark(var(--nord3),var(--nord4))}
+pre.calc .r{font-weight:600;color:light-dark(var(--nord10),var(--nord8))}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:16px}
+.nav button{min-height:48px;min-width:130px;padding:8px 20px;border-radius:var(--r);border:0;background:var(--accent);color:light-dark(#fff,var(--nord0));font-weight:600;cursor:pointer;font-size:17px}
+.nav .prev{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav .hint{font-size:14px;color:var(--muted)}
+.foot{border-top:1px solid var(--line)}
+.foot .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.foot p{font-size:15px;color:var(--muted)}
+@keyframes fly{from{transform:translate(var(--fx),var(--fy));opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pkt.fly,.chip.new{animation:none}.actor,.wire{transition:none}}
+@media (max-width:900px){
+  .keys .wrap{grid-template-columns:1fr}
+  .simgrid{grid-template-columns:1fr;gap:14px}
+  .steplist{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:6px;scroll-snap-type:x proximity}
+  .steplist li{flex:none;scroll-snap-align:start}
+  .steplist button{width:auto;max-width:190px;grid-template-columns:28px auto;font-size:14px;background:var(--bg);border-color:var(--line)}
+}
+@media (max-width:640px){
+  .head .wrap{grid-template-columns:1fr}
+  .stage{grid-template-columns:1fr}
+  .wire{border-inline:0;border-block:1px dashed var(--line);min-height:110px}
+  .wire .rail{left:50%;right:auto;top:30px;bottom:8px;border-top:0;border-left:3px dotted var(--nord9)}
+  .pkt{--fx:0px;--fy:-36px}.pkt.l{--fx:0px;--fy:36px}
+  .pkt .dir{transform:rotate(90deg)}
+  .rule{grid-template-columns:1fr}
+  .nav button{flex:1}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="key" viewBox="0 0 24 24"><circle cx="7" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M11 12h10M17 12v4M20.5 12v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol><symbol id="unlock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 7.5-2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol></svg>
+
+<header class="band head">
+  <div class="wrap">
+    <div>
+      <h1>Authentifizierung mit Schlüsselpaar</h1>
+      <p>Wie beweist Alice über eine Leitung, die alle mithören können, dass sie wirklich Alice ist? Klicken Sie sich Schritt für Schritt durch zwei Beispiele.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band keys">
+  <div class="wrap">
+    <div>
+      <h2>Die Idee: Alice verschlüsselt mit ihrem privaten Schlüssel</h2>
+      <p>Alice hat zwei Schlüssel, die zusammengehören. Was mit dem einen verschlüsselt wird, lässt sich nur mit dem anderen entschlüsseln.</p>
+      <p>Für die Authentifizierung <strong>verschlüsselt Alice mit ihrem privaten Schlüssel</strong>. Entschlüsseln kann das dann jede Person mit Alices öffentlichem Schlüssel. Klappt das Entschlüsseln, ist bewiesen: Das kann nur Alice verschlüsselt haben.</p>
+      <div class="scroll" style="margin-top:16px">
+      <table class="cmp">
+        <thead><tr><th></th><th>verschlüsselt mit …</th><th>entschlüsselt mit …</th><th>Zweck</th></tr></thead>
+        <tbody>
+          <tr class="here"><th>Authentifizierung<br><span class="lbl">diese Seite</span></th><td data-l="verschlüsselt mit …"><span class="kp priv"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Alices <b>privatem</b> Schlüssel</span><br><span class="lbl">nur Alice kann das</span></td><td data-l="entschlüsselt mit …"><span class="kp pub"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Alices <b>öffentlichem</b> Schlüssel</span><br><span class="lbl">alle können das</span></td><td data-l="Zweck">beweisen, dass etwas von Alice kommt</td></tr>
+          <tr><th>Geheimhaltung<br><span class="lbl">zum Vergleich</span></th><td data-l="verschlüsselt mit …"><span class="kp pub"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Alices <b>öffentlichem</b> Schlüssel</span><br><span class="lbl">alle können das</span></td><td data-l="entschlüsselt mit …"><span class="kp priv"><svg class="ic" aria-hidden="true"><use href="#key"/></svg>Alices <b>privatem</b> Schlüssel</span><br><span class="lbl">nur Alice kann das</span></td><td data-l="Zweck">nur Alice soll lesen können</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note"><strong>Achtung:</strong> Die Nachricht selbst bleibt unverschlüsselt und für alle lesbar. Verschlüsselt wird nur eine kleine Zahl: der Fingerabdruck der Nachricht (Beispiel 1) bzw. eine Zufallszahl (Beispiel 2). Das Ergebnis heisst <strong>Signatur</strong>.</p>
+    </div>
+    <div class="keycard" aria-label="Alices Schlüsselpaar">
+      <div class="lbl" style="color:inherit;opacity:.8;margin-bottom:6px">Alices Schlüsselpaar (Mini-RSA mit kleinen Zahlen)</div>
+      <table>
+        <tr><td>n = 11 · 13</td><td>143</td></tr>
+        <tr><td>e <span class="tag pub">öffentlich</span></td><td>7</td></tr>
+        <tr><td>d <span class="tag priv">privat</span></td><td>103</td></tr>
+      </table>
+      <p style="font-size:15px;margin:12px 0 0"><strong>Verschlüsseln mit dem privaten Schlüssel:</strong> x<sup>103</sup> mod 143<br><strong>Entschlüsseln mit dem öffentlichen Schlüssel:</strong> y<sup>7</sup> mod 143</p>
+      <p style="font-size:15px;margin:8px 0 0">Beispiel: 5 → verschlüsselt: 5<sup>103</sup> mod 143 = 125 → entschlüsselt: 125<sup>7</sup> mod 143 = 5. Die ursprüngliche Zahl ist wieder da.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band sim" id="sim1">
+  <div class="wrap">
+    <h2>Beispiel 1: Eine Nachricht unterschreiben</h2>
+    <p class="goal">Bob bekommt eine Nachricht. Kann er sicher sein, dass sie von Alice ist und niemand sie verändert hat?</p>
+    <div class="ctrl">
+      <label><span class="lbl">Nachricht von Alice (darf geändert werden)</span><input id="msg1" type="text" value="Treffen um 9 beim Brunnen" maxlength="60" autocomplete="off"></label>
+      <div><div class="lbl" style="margin-bottom:4px">Was passiert unterwegs?</div>
+        <div class="seg mode" role="group" aria-label="Szenario Nachricht">
+          <button type="button" data-m="ok" aria-pressed="true">Nichts</button>
+          <button type="button" data-m="evil" aria-pressed="false">Mallory verändert die Nachricht</button>
+        </div></div>
+    </div>
+    <div class="simgrid">
+      <ol class="steplist" aria-label="Ablauf"></ol>
+      <div>
+        <div class="stage" aria-live="polite"></div>
+        <div class="card"><div class="num"></div><h3></h3><p class="txt"></p><p class="why"></p><div class="opwrap"></div><div class="formula"></div><div class="result"></div><details><summary>Rechnung Schritt für Schritt</summary><pre class="calc"></pre></details></div>
+        <div class="nav"><button type="button" class="prev">← Zurück</button><button type="button" class="next">Weiter →</button><span class="hint">oder Pfeiltasten</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band sim" id="sim2">
+  <div class="wrap">
+    <h2>Beispiel 2: Sich bei einem Server anmelden</h2>
+    <p class="goal">Alice will sich ohne Passwort anmelden. So macht es zum Beispiel SSH. Der Server stellt eine Aufgabe, die nur Alice lösen kann.</p>
+    <div class="ctrl">
+      <div><div class="lbl" style="margin-bottom:4px">Wer meldet sich an?</div>
+        <div class="seg mode" role="group" aria-label="Szenario Login">
+          <button type="button" data-m="ok" aria-pressed="true">Alice</button>
+          <button type="button" data-m="guess" aria-pressed="false">Mallory rät</button>
+          <button type="button" data-m="replay" aria-pressed="false">Mallory schickt alte Antwort</button>
+        </div></div>
+      <button type="button" class="btn" id="newc">Neue Zufallszahl</button>
+    </div>
+    <div class="simgrid">
+      <ol class="steplist" aria-label="Ablauf"></ol>
+      <div>
+        <div class="stage" aria-live="polite"></div>
+        <div class="card"><div class="num"></div><h3></h3><p class="txt"></p><p class="why"></p><div class="opwrap"></div><div class="formula"></div><div class="result"></div><details><summary>Rechnung Schritt für Schritt</summary><pre class="calc"></pre></details></div>
+        <div class="nav"><button type="button" class="prev">← Zurück</button><button type="button" class="next">Weiter →</button><span class="hint">oder Pfeiltasten</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="band foot">
+  <div class="wrap">
+    <div><h3>Was hier vereinfacht ist</h3><p>Fachleute sagen bei RSA statt «mit dem privaten Schlüssel verschlüsseln» meist «signieren» und statt «mit dem öffentlichen entschlüsseln» «verifizieren». Gerechnet wird aber genau so. Echte Schlüssel sind über 600 Stellen lang, und der Fingerabdruck wird mit einer richtigen Hashfunktion wie SHA-256 berechnet. Mit unseren kleinen Zahlen könnte man d durch Ausprobieren finden, bei echten Grössen nicht.</p></div>
+    <div><h3>Eine offene Frage</h3><p>Alles klappt nur, wenn Bob bzw. der Server den <em>richtigen</em> öffentlichen Schlüssel von Alice hat. Schiebt Mallory ihren eigenen unter, kann sie sich als Alice ausgeben. Dagegen helfen Zertifikate.</p></div>
+  </div>
+</footer>
+
+<script>
+{
+const N=143,E=7,D=103,root=document.documentElement;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pw=(b,e)=>{let r=1;b%=N;for(let k=0;k<e;k++)r=r*b%N;return r};
+const codes=s=>[...s].map(c=>c.codePointAt(0));
+const total=s=>codes(s).reduce((a,b)=>a+b,0);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const sup=x=>`<sup>${x}</sup>`;
+const R=x=>`<span class="r">${x}</span>`;
+const chainE=x=>{let r=x,o=[`<span class="c"># ${x}${sup(7)} mod 143: sieben Mal mit ${x} malnehmen</span>`,`${x}${sup(1)} = ${x}`];for(let k=2;k<=7;k++){const n=r*x%N;o.push(`${x}${sup(k)} = ${r} · ${x} mod 143 = ${k===7?R(n):n}`);r=n}return o.join('\n')};
+const chainD=x=>{const q=[x],o=[`<span class="c"># ${x}${sup(103)} mod 143: 103 Mal malnehmen wäre mühsam.</span>`,`<span class="c"># Schneller: immer wieder quadrieren …</span>`,`${x}${sup(1)} = ${x}`];for(let k=1;k<=6;k++){q.push(q[k-1]**2%N);o.push(`${x}${sup(2**k)} = ${q[k-1]}² mod 143 = ${q[k]}`)}o.push(`<span class="c"># … und passende Teile zusammensetzen: 103 = 64 + 32 + 4 + 2 + 1</span>`);let a=q[6];for(const k of [5,2,1,0]){const n=a*q[k]%N;o.push(`${a} · ${q[k]} mod 143 = ${k===0?R(n):n}`);a=n}return o.join('\n')};
+const ST={open:['','offen lesbar, nicht verschlüsselt'],enc:['lock','verschlüsselt mit Alices privatem Schlüssel'],dec:['unlock','entschlüsselt mit Alices öffentlichem Schlüssel'],fake:['','geraten, nicht verschlüsselt']};
+const ch=(k,l,v,s)=>({k,l,v,s});
+const stHtml=s=>`<span class="st ${s}">${ST[s][0]?`<svg class="ic" aria-hidden="true"><use href="#${ST[s][0]}"/></svg>`:''}${ST[s][1]}</span>`;
+const chipHtml=(c,isNew)=>`<li class="chip ${c.k}${isNew?' new':''}">${c.k==='priv'||c.k==='pub'?'<svg class="ic" aria-hidden="true"><use href="#key"/></svg>':''}<span class="cl">${c.l}</span>${c.v!==undefined?`<b>${c.v}</b>`:''}${c.s?stHtml(c.s):''}</li>`;
+const KEYS={priv:['verschlüsseln','mit privatem Schlüssel d = 103'],pub:['entschlüsseln','mit öffentlichem Schlüssel e = 7'],hash:['Fingerabdruck bilden','ohne Schlüssel']};
+const op=(a,k,b)=>`<ul class="op" aria-label="${KEYS[k][0]}">${chipHtml(a)}<li class="opk ${k}"><span class="verb">${KEYS[k][0]}</span><span class="kn">${k==='hash'?'':'<svg class="ic" aria-hidden="true"><use href="#key"/></svg>'}${KEYS[k][1]}</span><span class="ar" aria-hidden="true">→</span></li>${chipHtml(b)}</ul>`;
+const actorHtml=(a,items,prev,act)=>`<div class="actor${act?' act':''}"><div class="who"><span class="av" style="--c:${a.c}">${a.n[0]}</span><div><b>${a.n}</b><small>${a.r}</small></div></div><ul class="chips">${items.map(c=>chipHtml(c,prev&&!prev.includes(c))).join('')}</ul></div>`;
+
+function sim(el,st,build){
+  let i=0;
+  const q=s=>el.querySelector(s);
+  const stage=q('.stage'),list=q('.steplist'),num=q('.num'),h=q('h3'),txt=q('.txt'),why=q('.why'),form=q('.formula'),opw=q('.opwrap'),res=q('.result'),det=q('details'),calc=q('.calc'),prev=q('.prev'),next=q('.next');
+  function draw(anim){
+    const S=build(st);let L=[],Rr=[],W=null;
+    const full=S.map(s=>{L=s.L||L;Rr=s.R||Rr;W=s.w!==undefined?s.w:W;return{...s,L,R:Rr,w:W}});
+    i=Math.max(0,Math.min(i,full.length-1));
+    const s=full[i],p=i>0?full[i-1]:null,fly=anim&&s.w&&(!p||p.w!==s.w);
+    const who=s.who,actor=who==='A'?s.A:who==='B'?s.B:who==='W'?{n:'Leitung',c:'var(--nord9)'}:null;
+    const wire=`<div class="wire${who==='W'?' act':''}"><div class="rail"></div><span class="lbl">Leitung (alle hören mit)</span>${s.mal?`<div class="mal"><span class="av" style="--c:var(--nord12)">M</span>Mallory</div>`:''}${s.w?`<div class="pkt ${s.w.d}${fly?' fly':''}"><div class="dir" aria-label="${s.w.d==='r'?'nach rechts':'nach links'}">${s.w.d==='r'?'→':'←'}</div><ul class="chips">${s.w.items.map(c=>chipHtml(c)).join('')}</ul></div>`:''}</div>`;
+    stage.className='stage'+(who?' focus':'');
+    stage.innerHTML=actorHtml(s.A,s.L,p&&p.L,who==='A')+wire+actorHtml(s.B,s.R,p&&p.R,who==='B');
+    list.innerHTML=full.map((f,k)=>`<li><button type="button" data-k="${k}" class="${k<i?'done':''}"${k===i?' aria-current="step"':''}><span class="n">${k+1}</span><span>${f.t}</span></button></li>`).join('');
+    const cur=list.querySelector('[aria-current]');if(cur&&getComputedStyle(list).display==='flex')list.scrollTo({left:cur.parentNode.offsetLeft-list.offsetLeft-8,behavior:'smooth'});
+    num.innerHTML=`Schritt ${i+1} von ${full.length}`+(actor?` <span class="whotag" style="--c:${actor.c}">${who==='W'?'Leitung':actor.n+' ist dran'}</span>`:'');
+    h.textContent=s.t;txt.innerHTML=s.x;why.innerHTML=s.y||'';why.hidden=!s.y;
+    form.innerHTML=s.f||'';opw.innerHTML=s.op||'';
+    res.className='result'+(s.res?' '+s.res[0]:'');res.textContent=s.res?s.res[1]:'';
+    det.hidden=!s.calc;calc.innerHTML=s.calc||'';
+    prev.disabled=i===0;next.disabled=i===full.length-1;
+  }
+  prev.addEventListener('click',()=>{i--;draw(false)});
+  next.addEventListener('click',()=>{i++;draw(true)});
+  list.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;const f=k===i+1;i=k;draw(f)});
+  el.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'&&!next.disabled){i++;draw(true)}else if(e.key==='ArrowLeft'&&!prev.disabled){i--;draw(false)}});
+  el.querySelectorAll('.mode button').forEach(b=>b.addEventListener('click',()=>{st.mode=b.dataset.m;el.querySelectorAll('.mode button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw(false)}));
+  draw(false);
+  return draw;
+}
+
+/* Beispiel 1: Nachricht unterschreiben */
+const st1={mode:'ok',msg:document.getElementById('msg1').value};
+const build1=st=>{
+  const m=st.msg.trim()||'Hallo',evil=st.mode==='evil';
+  const sum=total(m),h=sum%N,s=pw(h,D);
+  let m2=m;if(evil){m2=m+' und bring Geld mit';while(total(m2)%N===h)m2+='!'}
+  const sum2=total(m2),h2=sum2%N,v=pw(s,E),ok=v===h2;
+  const A={n:'Alice',r:'schickt die Nachricht',c:'var(--nord8)'},B={n:'Bob',r:'bekommt die Nachricht',c:'var(--nord14)'};
+  const P=ch('priv','Alices privater Schlüssel','d = 103'),Q=ch('pub','Alices öffentlicher Schlüssel','e = 7');
+  const cm=ch('val','Nachricht','«'+esc(m)+'»','open'),chh=ch('val','Fingerabdruck','h = '+h,'open'),cs=ch('sig','Signatur','s = '+s,'enc');
+  const pk={d:'r',items:[ch('val','Nachricht','«'+esc(m2)+'»','open'),ch('sig','Signatur','s = '+s,'enc')]};
+  const cr=ch('val','angekommene Nachricht','«'+esc(m2)+'»','open'),ch2=ch('val','eigener Fingerabdruck','h = '+h2,'open'),cv=ch('dec','Signatur entschlüsselt','= '+v,'dec');
+  const hashCalc=(t,su,hh)=>`<span class="c"># Jedes Zeichen hat eine Nummer (Zeichencode). Alle addieren:</span>\n${codes(t).join(' + ')}\n= ${su}\n<span class="c"># Rest bei Division durch 143:</span>\n${su} mod 143 = ${R(hh)}`;
+  return [
+    {A,B,who:null,t:'Ausgangslage',x:'Alice hat ihren privaten Schlüssel. Bob hat Alices öffentlichen Schlüssel schon früher bekommen.',y:'Den öffentlichen Schlüssel darf die ganze Welt kennen. Den privaten kennt nur Alice.',L:[P],R:[Q],w:null},
+    {A,B,who:'A',t:'Alice schreibt die Nachricht',x:'Alice schreibt eine Nachricht an Bob. Die Nachricht wird <strong>nicht verschlüsselt</strong>.',y:'Sie ist nicht geheim. Bob soll nur sicher sein können, dass sie wirklich von Alice ist und unverändert ankommt.',L:[P,cm]},
+    {A,B,who:'A',t:'Alice bildet den Fingerabdruck',x:'Aus der Nachricht wird eine kleine Zahl berechnet: der Fingerabdruck (Fachwort: Hash). Das ist <strong>keine Verschlüsselung</strong>, es wird kein Schlüssel verwendet.',y:'Wird die Nachricht verändert, ändert sich auch der Fingerabdruck. Hier: alle Zeichencodes addieren, dann mod 143.',op:op(cm,'hash',chh),f:`h = ${sum} mod 143 = ${R(h)}`,L:[P,cm,chh],calc:hashCalc(m,sum,h)},
+    {A,B,who:'A',t:'Alice verschlüsselt den Fingerabdruck mit ihrem privaten Schlüssel',x:'Alice verschlüsselt <strong>nur den Fingerabdruck</strong>, und zwar mit ihrem <strong>privaten</strong> Schlüssel d. Das Ergebnis ist die Signatur.',y:'Nur wer d kennt, kann so verschlüsseln. Darum ist die Signatur wie Alices persönliches Siegel.',op:op(chh,'priv',cs),f:`s = h${sup('d')} mod 143 = ${h}${sup(103)} mod 143 = ${R(s)}`,L:[P,cm,chh,cs],calc:chainD(h)},
+    {A,B,who:'W',mal:evil,t:evil?'Mallory verändert die Nachricht':'Alice schickt beides an Bob',x:evil?`Mallory fängt ab und ändert die lesbare Nachricht zu «${esc(m2)}».`:'Alice schickt die <strong>unverschlüsselte Nachricht</strong> und die <strong>verschlüsselte Signatur</strong> zusammen über die Leitung.',y:evil?`Eine neue Signatur kann Mallory nicht herstellen: Dafür müsste sie mit Alices privatem Schlüssel verschlüsseln, und den hat sie nicht. Also bleibt die alte Signatur s = ${s} dabei.`:'Alle dürfen mitlesen. Das ist kein Problem: Ohne Alices privaten Schlüssel kann niemand eine passende Signatur für eine andere Nachricht herstellen.',w:pk},
+    {A,B,who:'B',mal:evil,t:'Bob bildet den Fingerabdruck selbst',x:'Bob berechnet den Fingerabdruck der angekommenen Nachricht. Er rechnet genau gleich wie Alice, ohne Schlüssel.',op:op(cr,'hash',ch2),f:`h = ${sum2} mod 143 = ${R(h2)}`,R:[Q,cr,ch2],calc:hashCalc(m2,sum2,h2)},
+    {A,B,who:'B',mal:evil,t:'Bob entschlüsselt die Signatur mit Alices öffentlichem Schlüssel',x:'Bob entschlüsselt die Signatur mit Alices <strong>öffentlichem</strong> Schlüssel e. Dann vergleicht er: Kommt sein Fingerabdruck heraus?',y:ok?'Ja. Also wurde dieser Fingerabdruck mit Alices privatem Schlüssel verschlüsselt, und die Nachricht ist unverändert.':'Nein. Die Signatur passt nicht zu dieser Nachricht.',op:op(ch('sig','Signatur','s = '+s,'enc'),'pub',cv),f:`s${sup('e')} mod 143 = ${s}${sup(7)} mod 143 = ${R(v)} &nbsp;${ok?'=':'≠'}&nbsp; ${h2} (eigener Fingerabdruck)`,res:ok?['ok','✓ Echt: Die Nachricht ist von Alice und unverändert.']:['bad','✗ Abgelehnt: Die Nachricht wurde verändert oder ist nicht von Alice.'],R:[Q,cr,ch2,cv,ch(ok?'ok':'bad',ok?'✓ echt':'✗ abgelehnt',ok?`${v} = ${h2}`:`${v} ≠ ${h2}`)],calc:chainE(s)}
+  ];
+};
+const draw1=sim(document.getElementById('sim1'),st1,build1);
+document.getElementById('msg1').addEventListener('input',e=>{st1.msg=e.target.value;draw1(false)});
+
+/* Beispiel 2: Anmelden mit Challenge-Response */
+const st2={mode:'ok',oldC:rnd(2,141),c:0,guess:0};
+const fresh=()=>{do{st2.c=rnd(2,141)}while(st2.c===st2.oldC);st2.guess=rnd(2,141)};fresh();
+const build2=st=>{
+  const md=st.mode,c=st.c,oldR=pw(st.oldC,D);
+  const r=md==='ok'?pw(c,D):md==='guess'?st.guess:oldR,v=pw(r,E),ok=v===c;
+  const A=md==='ok'?{n:'Alice',r:'auf ihrem Laptop',c:'var(--nord8)'}:{n:'Mallory',r:'gibt sich als Alice aus',c:'var(--nord12)'};
+  const B={n:'Server',r:'entscheidet, wer reindarf',c:'var(--nord9)'};
+  const L0=md==='ok'?[ch('priv','Alices privater Schlüssel','d = 103')]:md==='guess'?[ch('none','Alices privater Schlüssel','fehlt')]:[ch('none','Alices privater Schlüssel','fehlt'),ch('val','früher mitgehört',`Zufallszahl ${st.oldC}, Antwort ${oldR}`)];
+  const R0=[ch('pub','Alices öffentlicher Schlüssel','e = 7')],cc=ch('val','Zufallszahl','c = '+c,'open');
+  const cr=md==='guess'?ch('fake','Antwort','r = '+r,'fake'):ch('sig',md==='replay'?'alte Antwort':'Antwort','r = '+r,'enc');
+  const cv=ch('dec','Antwort entschlüsselt','= '+v,'dec');
+  const start={ok:['Auf dem Server ist Alices öffentlicher Schlüssel gespeichert. Alices privater Schlüssel ist auf ihrem Laptop.','Bei SSH steht der öffentliche Schlüssel in der Datei <code>authorized_keys</code>. Der private Schlüssel verlässt den Laptop nie.'],guess:['Mallory will sich als Alice anmelden. Sie hat aber Alices privaten Schlüssel nicht.','Mal sehen, ob sie trotzdem reinkommt.'],replay:[`Mallory hat bei einer früheren Anmeldung zugehört. Sie kennt eine alte Zufallszahl (${st.oldC}) und Alices richtig verschlüsselte Antwort darauf (${oldR}).`,'Ihr Plan: Die alte Antwort einfach nochmals schicken.']}[md];
+  const step4={ok:{t:'Alice verschlüsselt die Zufallszahl mit ihrem privaten Schlüssel',x:'Alice verschlüsselt die Zufallszahl mit ihrem <strong>privaten</strong> Schlüssel d. Das Ergebnis ist ihre Antwort.',y:'Das ist genau dieselbe Rechnung wie die Signatur in Beispiel 1.',op:op(cc,'priv',cr),f:`r = c${sup('d')} mod 143 = ${c}${sup(103)} mod 143 = ${R(r)}`,calc:chainD(c)},
+    guess:{t:'Mallory rät eine Antwort',x:`Mallory kann die Zufallszahl nicht mit Alices privatem Schlüssel verschlüsseln, denn sie hat ihn nicht. Sie rät: r = ${r}.`,f:`r = ${R(r)} (geraten)`},
+    replay:{t:'Mallory nimmt die alte Antwort',x:`Mallory nimmt die mitgehörte Antwort ${oldR}. Die wurde zwar mit Alices privatem Schlüssel verschlüsselt …`,y:`… aber aus der alten Zufallszahl ${st.oldC}, nicht aus der neuen ${c}.`,f:`r = ${R(oldR)} (alte Antwort)`}}[md];
+  const fin=ok?(md==='ok'?['Ja. Die Zufallszahl kann nur jemand mit Alices privatem Schlüssel so verschlüsselt haben. Und der private Schlüssel wurde dabei nie verschickt.',['ok','✓ Zugang erlaubt: Das ist Alice.']]:['Mallory hatte Glück: Bei nur 143 möglichen Zahlen trifft man ab und zu. Bei echten, 600-stelligen Schlüsseln ist Raten hoffnungslos.',['ok','✓ Zugang erlaubt (reines Glück)']]):(md==='replay'?[`Nein. Entschlüsselt kommt die alte Zufallszahl ${st.oldC} heraus, nicht die neue. Darum schickt der Server jedes Mal eine neue Zahl: So nützt eine mitgehörte Antwort nichts.`,['bad','✗ Zugang verweigert: Die alte Antwort passt nicht.']]:['Nein. Mallory hat falsch geraten.',['bad','✗ Zugang verweigert']]);
+  return [
+    {A,B,who:null,t:'Ausgangslage',x:start[0],y:start[1],L:L0,R:R0,w:null},
+    {A,B,who:'A',t:'«Ich bin Alice»',x:`${A.n} schickt dem Server unverschlüsselt: «Ich bin Alice, bitte anmelden.»`,y:'Das kann jede Person behaupten. Ein Name allein beweist nichts.',w:{d:'r',items:[ch('val','Nachricht','«Ich bin Alice»','open')]}},
+    {A,B,who:'B',t:'Der Server schickt eine Zufallszahl',x:`Der Server wählt eine Zufallszahl c = ${c} und schickt sie unverschlüsselt zurück: «Bitte diese Zahl mit dem privaten Schlüssel verschlüsseln!»`,y:'Bei jeder Anmeldung kommt eine neue Zufallszahl. Fachwort: Challenge.',R:[...R0,cc],w:{d:'l',items:[ch('val','Zufallszahl','c = '+c,'open')]}},
+    {A,B,who:'A',...step4,L:[...L0,cc,cr]},
+    {A,B,who:'W',mal:md==='replay',t:'Die Antwort geht an den Server',x:`${A.n} schickt die Antwort r = ${r} an den Server.`,y:'Alle dürfen mitlesen. Beim nächsten Mal gibt es eine andere Zufallszahl, darum ist die Antwort dann wertlos.',w:{d:'r',items:[cr]}},
+    {A,B,who:'B',t:'Der Server entschlüsselt die Antwort mit Alices öffentlichem Schlüssel',x:'Der Server entschlüsselt die Antwort mit Alices <strong>öffentlichem</strong> Schlüssel e. Kommt seine Zufallszahl heraus?',y:fin[0],op:op(cr,'pub',cv),f:`r${sup('e')} mod 143 = ${r}${sup(7)} mod 143 = ${R(v)} &nbsp;${ok?'=':'≠'}&nbsp; ${c} (Zufallszahl)`,res:fin[1],R:[...R0,cc,cv,ch(ok?'ok':'bad',ok?'✓ erlaubt':'✗ verweigert',ok?`${v} = ${c}`:`${v} ≠ ${c}`)],calc:chainE(r)}
+  ];
+};
+const draw2=sim(document.getElementById('sim2'),st2,build2);
+document.getElementById('newc').addEventListener('click',()=>{st2.oldC=st2.c;fresh();draw2(false)});
+
+}
+</script>
+</body>
+</html>
