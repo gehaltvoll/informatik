@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+Einsatztyp: Lernmaterial Informatik, Zielgruppe Schüler:innen, Gerät gemischt (Desktop + Handy), Deutsch (CH, kein ß).
+Inhalt: Passwortprüfung mit Hash-Datenbank, Anmeldung per E-Mail statt Benutzername, bewusst ohne Salt und ohne SQL-Syntax.
+Funktionen: volle Interaktivität (eigene Eingaben, echte SHA-256-Berechnung im Browser, Schritt-für-Schritt Vor/Zurück, Schnelltests), keine Datenhaltung, kein Export.
+Design: «Technisch» (Polar Night, eckig, Google Sans Code für Labels), Variante «Hell» und Umschalter entfernt. Ansprache in Sie-Form.
+-->
+<html lang="de-CH" data-v="tech">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passwortprüfung mit Hash-Datenbank</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;
+  --nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;
+  --nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+  --c-client:var(--nord15);--c-server:var(--nord10);--c-hash:var(--nord12);--c-db:var(--nord14);--c-cmp:var(--nord13);
+}
+html[data-v="tech"]{--bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--line:var(--nord3);--text:var(--nord6);--muted:var(--nord4);--accent:var(--nord8);--r:4px;--label-font:var(--font-mono);--head-bg:var(--nord1);--head-text:var(--nord6)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.6;transition:background .3s,color .3s}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+header{background:var(--head-bg);color:var(--head-text);border-bottom:4px solid;border-image:linear-gradient(90deg,var(--c-client) 0 20%,var(--c-server) 20% 40%,var(--c-hash) 40% 60%,var(--c-db) 60% 80%,var(--c-cmp) 80% 100%) 1}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:20px;padding-bottom:18px}
+h1{font-size:clamp(24px,4vw,34px);font-weight:700;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted);font-size:16px}
+.switch{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:14px;font-family:var(--label-font)}
+.switch button{border:0;background:transparent;padding:6px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--accent);color:var(--nord0);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.lbl{font-family:var(--label-font);font-size:13px;letter-spacing:.02em;color:var(--muted);text-transform:none}
+.mono{font-family:var(--font-mono)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end;margin-top:20px}
+.form label{display:block}
+.form input{width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:calc(var(--r)/2);background:var(--surface-2)}
+.form input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{padding:10px 16px;border-radius:calc(var(--r)/2);border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--nord0)}
+.btn:hover{filter:brightness(1.05)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.quick button{font-size:14px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer}
+.err{color:var(--nord11);font-weight:600;font-size:15px;min-height:1.2em;margin-top:6px}
+.diagram{margin-top:20px}
+svg{width:100%;height:auto;display:block}
+.node rect{fill-opacity:.2;stroke-width:2;transition:opacity .3s,fill-opacity .3s}
+.node text{fill:var(--text);font-family:var(--font)}
+.node .t2{font-family:var(--font-mono);font-size:13px;fill:var(--muted)}
+.node{opacity:.35;transition:opacity .3s}
+.node.on{opacity:1}.node.on rect{fill-opacity:.4;stroke-width:3}
+.arr{fill:none;stroke:var(--line);stroke-width:2;transition:stroke .3s}
+.arr.on{stroke:var(--accent);stroke-width:3;stroke-dasharray:8 6;animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+@media (prefers-reduced-motion:reduce){.arr.on{animation:none}}
+.alab{font-family:var(--font-mono);font-size:12px;fill:var(--muted)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px}
+.steps button{border:2px solid var(--sc);background:transparent;border-radius:999px;padding:5px 14px;font-size:14px;font-family:var(--label-font);cursor:pointer}
+.steps button[aria-current="step"]{background:var(--sc);color:var(--nord0);font-weight:600}
+.steps button:disabled{opacity:.35;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px;font-family:var(--label-font)}
+td.h{font-family:var(--font-mono);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr.hit td{background:rgba(163,190,140,.35)}
+tr.hit td:first-child{box-shadow:inset 4px 0 0 var(--nord14)}
+.panel{border-left:6px solid var(--pc,var(--accent));border-radius:0;background:var(--surface);padding:18px 20px;min-height:260px}
+.panel h2{margin:0 0 6px;font-size:21px;font-weight:600;display:flex;gap:10px;align-items:center}
+.badge{font-family:var(--font-mono);font-size:13px;background:var(--pc);color:var(--nord0);border-radius:999px;padding:1px 10px;font-weight:600}
+.box{background:var(--surface-2);border-radius:calc(var(--r)/2);padding:12px 14px;margin:12px 0;overflow-wrap:anywhere}
+.hex{font-family:var(--font-mono);font-size:14px;line-height:1.7;word-break:break-all}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.chip{border:2px solid var(--cc);border-radius:calc(var(--r)/2);padding:6px 12px;background:var(--surface);font-family:var(--font-mono);font-size:14px}
+.same{background:rgba(163,190,140,.35);border-radius:2px}
+.diff{background:rgba(191,97,106,.45);border-radius:2px;text-decoration:underline}
+.result{display:flex;gap:12px;align-items:center;border-radius:calc(var(--r)/2);padding:14px 16px;font-size:20px;font-weight:700;color:var(--nord0);margin:10px 0}
+.result.ok{background:var(--nord14)}.result.no{background:var(--nord11)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.merke{margin-top:20px;border:2px solid var(--nord15);background:rgba(180,142,173,.15)}
+.merke h2{margin:0 0 6px;font-size:19px;font-weight:600}
+.merke ul{margin:0;padding-left:1.2em}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:6px}
+footer{color:var(--muted);font-size:14px;padding:20px 16px 30px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Wie prüft ein Server ein Passwort?</h1>
+      <p class="sub">Schritt für Schritt durch eine Anmeldung mit Hash-Datenbank</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="card form" id="f" autocomplete="off">
+    <label><span class="lbl">E-Mail</span><input id="u" value="anna@beispiel.ch" inputmode="email" autocapitalize="off" spellcheck="false"></label>
+    <label><span class="lbl">Passwort</span><input id="p" value="Sommer2026!"></label>
+    <button class="btn primary" type="submit">Anmeldung prüfen</button>
+    <div style="grid-column:1/-1">
+      <div class="quick"><span class="lbl">Schnelltest:</span>
+        <button type="button" data-u="anna@beispiel.ch" data-p="Sommer2026!">✓ richtiges Passwort</button>
+        <button type="button" data-u="anna@beispiel.ch" data-p="Sommer2026?">✗ ein Zeichen falsch</button>
+        <button type="button" data-u="max@beispiel.ch" data-p="geheim">? unbekannte E-Mail</button>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </div>
+  </form>
+
+  <div class="card diagram">
+    <svg viewBox="0 0 820 300" role="img" aria-labelledby="dt dd">
+      <title id="dt">Ablaufdiagramm</title>
+      <desc id="dd">Benutzer:in sendet E-Mail und Passwort an den Server. Der Server holt den gespeicherten Hash aus der Datenbank und lässt das eingegebene Passwort durch die Hashfunktion laufen. Beide Hashes werden verglichen, das Ergebnis geht zurück an die Benutzerin.</desc>
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="context-stroke"/></marker></defs>
+      <path id="a1" class="arr" d="M172 140 L236 140" marker-end="url(#ah)"/>
+      <path id="a6" class="arr" d="M238 172 L174 172" marker-end="url(#ah)"/>
+      <path id="a2" class="arr" d="M315 108 L315 55 L456 55" marker-end="url(#ah)"/>
+      <path id="a3" class="arr" d="M315 192 L315 245 L456 245" marker-end="url(#ah)"/>
+      <path id="a4" class="arr" d="M622 55 L735 55 L735 106" marker-end="url(#ah)"/>
+      <path id="a5" class="arr" d="M622 245 L735 245 L735 194" marker-end="url(#ah)"/>
+      <text class="alab" x="204" y="128" text-anchor="middle">Login</text>
+      <text class="alab" x="204" y="192" text-anchor="middle">Antwort</text>
+      <text class="alab" x="385" y="45" text-anchor="middle">Passwort</text>
+      <text class="alab" x="385" y="263" text-anchor="middle">E-Mail</text>
+      <g class="node" id="n-client"><rect x="20" y="108" width="150" height="86" rx="12" fill="var(--c-client)" stroke="var(--c-client)"/><text x="95" y="146" text-anchor="middle" font-weight="600" font-size="16">Benutzer:in</text><text class="t2" x="95" y="168" text-anchor="middle">Browser</text></g>
+      <g class="node" id="n-server"><rect x="240" y="108" width="150" height="86" rx="12" fill="var(--c-server)" stroke="var(--c-server)"/><text x="315" y="146" text-anchor="middle" font-weight="600" font-size="16">Server</text><text class="t2" x="315" y="168" text-anchor="middle">prüft Login</text></g>
+      <g class="node" id="n-hash"><rect x="460" y="18" width="160" height="74" rx="12" fill="var(--c-hash)" stroke="var(--c-hash)"/><text x="540" y="50" text-anchor="middle" font-weight="600" font-size="16">Hashfunktion</text><text class="t2" x="540" y="72" text-anchor="middle">SHA-256</text></g>
+      <g class="node" id="n-db"><rect x="460" y="208" width="160" height="74" rx="12" fill="var(--c-db)" stroke="var(--c-db)"/><text x="540" y="240" text-anchor="middle" font-weight="600" font-size="16">Datenbank</text><text class="t2" x="540" y="262" text-anchor="middle">E-Mail + Hash</text></g>
+      <g class="node" id="n-cmp"><rect x="665" y="108" width="140" height="86" rx="12" fill="var(--c-cmp)" stroke="var(--c-cmp)"/><text x="735" y="146" text-anchor="middle" font-weight="600" font-size="16">Vergleich</text><text class="t2" x="735" y="168" text-anchor="middle">gleich?</text></g>
+    </svg>
+  </div>
+
+  <nav class="steps" id="steps" aria-label="Schritte"></nav>
+
+  <div class="grid">
+    <section class="card">
+      <div class="lbl" style="margin-bottom:6px">Datenbank auf dem Server</div>
+      <table>
+        <thead><tr><th style="width:48%">E-Mail</th><th>gespeicherter Hash</th></tr></thead>
+        <tbody id="db"></tbody>
+      </table>
+      <p style="font-size:14px;color:var(--muted);margin:10px 0 0">Gespeichert ist nur der Hash, nie das Passwort selbst.</p>
+    </section>
+    <section class="panel card" id="panel" aria-live="polite"></section>
+  </div>
+
+  <div class="nav">
+    <button class="btn" id="prev">← Zurück</button>
+    <button class="btn primary" id="next">Weiter →</button>
+  </div>
+
+  <section class="card merke">
+    <h2>★ Merke</h2>
+    <ul>
+      <li>Der Server speichert nie Passwörter, sondern nur deren Hashwerte.</li>
+      <li>Bei der Anmeldung wird das eingegebene Passwort erneut gehasht und mit dem gespeicherten Hash verglichen.</li>
+      <li>Eine Hashfunktion ist eine Einwegfunktion: Vom Hash kommt man nicht zurück zum Passwort.</li>
+      <li>Schon ein anderes Zeichen ergibt einen völlig anderen Hash (Lawineneffekt).</li>
+    </ul>
+  </section>
+</main>
+<footer>Die Hashwerte werden live mit SHA-256 in Ihrem Browser berechnet. In der Praxis verwendet man bewusst langsame Verfahren wie bcrypt oder Argon2.</footer>
+
+<script>
+const USERS=[["anna@beispiel.ch","Sommer2026!"],["ben@beispiel.ch","passwort123"],["carla@beispiel.ch","Katze!42"],["david@beispiel.ch","Zürich#1"]];
+const STEPS=[
+  {n:"1 Eingabe",c:"--c-client",nodes:["client","server"],arr:["a1"]},
+  {n:"2 Nachschlagen",c:"--c-db",nodes:["server","db"],arr:["a3"]},
+  {n:"3 Hashen",c:"--c-hash",nodes:["server","hash"],arr:["a2"]},
+  {n:"4 Vergleichen",c:"--c-cmp",nodes:["hash","db","cmp"],arr:["a4","a5"]},
+  {n:"5 Ergebnis",c:"--c-server",nodes:["server","client"],arr:["a6"]}
+];
+let db=[],st=null,step=0;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function sha(s){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function allowed(i){return st&&(st.row||i===0||i===1||i===4)}
+function drawSteps(){
+  $("steps").innerHTML=STEPS.map((s,i)=>`<button style="--sc:var(${s.c})" ${i===step?'aria-current="step"':""} ${allowed(i)?"":"disabled"} data-i="${i}">${s.n}</button>`).join("");
+  $("steps").querySelectorAll("button").forEach(b=>b.onclick=()=>{step=+b.dataset.i;render()});
+}
+function drawDb(){
+  $("db").innerHTML=db.map(r=>`<tr class="${st&&step>=1&&st.row===r?"hit":""}"><td class="h" style="font-family:var(--font)" title="${esc(r.u)}">${esc(r.u)}</td><td class="h" title="${r.h}">${r.h}</td></tr>`).join("");
+}
+function drawDiagram(){
+  const s=STEPS[step];
+  document.querySelectorAll(".node").forEach(n=>n.classList.toggle("on",s.nodes.includes(n.id.slice(2))));
+  document.querySelectorAll(".arr").forEach(a=>a.classList.toggle("on",s.arr.includes(a.id)));
+}
+function cmp(a,b){return [...a].map((c,i)=>`<span class="${c===b[i]?"same":"diff"}">${c}</span>`).join("")}
+function render(){
+  drawSteps();drawDb();drawDiagram();
+  const s=STEPS[step],r=st.row,P=$("panel");
+  P.style.setProperty("--pc",`var(${s.c})`);
+  let h="";
+  if(step===0)h=`<h2><span class="badge">1</span>Eingabe im Browser</h2>
+    <p>Die Benutzerin tippt ihre E-Mail-Adresse und ihr Passwort ein und schickt beides an den Server. Die Verbindung ist mit HTTPS verschlüsselt.</p>
+    <div class="flow"><span class="chip" style="--cc:var(--c-client)">${esc(st.u)}</span><span class="chip" style="--cc:var(--c-client)">${esc(st.p)}</span><span>→</span><span class="chip" style="--cc:var(--c-server)">Server</span></div>`;
+  if(step===1)h=r?`<h2><span class="badge">2</span>In der Datenbank nachschlagen</h2>
+    <p>Der Server sucht die E-Mail-Adresse <b>${esc(st.u)}</b> in der Datenbank und holt den dazu gespeicherten Hash.</p>
+    <div class="box"><div class="lbl">gespeicherter Hash</div><div class="hex">${r.h}</div></div>
+    <p style="font-size:15px;color:var(--muted)">Das Passwort selbst kennt der Server nicht. Er hat nur diesen Hash.</p>`
+    :`<h2><span class="badge">2</span>In der Datenbank nachschlagen</h2>
+    <p>Der Server sucht <b>${esc(st.u)}</b>, findet aber keinen Eintrag.</p>
+    <div class="box">✗ Kein Konto mit dieser E-Mail vorhanden</div>
+    <p>Die Prüfung endet hier. Weiter geht es direkt zum Ergebnis.</p>`;
+  if(step===2)h=`<h2><span class="badge">3</span>Eingegebenes Passwort hashen</h2>
+    <p>Der Server schickt das eben eingegebene Passwort durch dieselbe Hashfunktion, mit der auch der gespeicherte Hash erzeugt wurde.</p>
+    <div class="flow"><span class="chip" style="--cc:var(--c-client)">${esc(st.p)}</span><span>→</span><span class="chip" style="--cc:var(--c-hash)">SHA-256</span><span>→</span></div>
+    <div class="box"><div class="lbl">berechneter Hash</div><div class="hex">${st.calc}</div></div>
+    <p style="font-size:15px;color:var(--muted)">Gleiche Eingabe ergibt immer denselben Hash. Rückwärts rechnen ist aber nicht möglich.</p>`;
+  if(step===3){const d=[...st.calc].filter((c,i)=>c!==r.h[i]).length;
+    h=`<h2><span class="badge">4</span>Hashes vergleichen</h2>
+    <p>Jetzt legt der Server beide Hashes nebeneinander.</p>
+    <div class="box"><div class="lbl">berechnet (aus Eingabe)</div><div class="hex">${cmp(st.calc,r.h)}</div>
+    <div class="lbl" style="margin-top:8px">gespeichert (aus Datenbank)</div><div class="hex">${r.h}</div></div>
+    <div class="legend"><span><span class="same mono">&nbsp;a&nbsp;</span> gleiches Zeichen</span><span><span class="diff mono">&nbsp;a&nbsp;</span> anderes Zeichen</span></div>
+    <p><b>${d===0?"✓ Alle 64 Zeichen sind identisch.":`✗ ${d} von 64 Zeichen sind verschieden.`}</b>${d>0?" Schon eine kleine Änderung im Passwort verändert fast den ganzen Hash.":""}</p>`}
+  if(step===4){const ok=r&&st.calc===r.h;
+    h=`<h2><span class="badge">5</span>Ergebnis</h2>
+    <div class="result ${ok?"ok":"no"}">${ok?"✓ Zugang gewährt":"✗ Zugang verweigert"}</div>
+    <p>${ok?"Die Hashes stimmen überein, also war das Passwort richtig. Der Server meldet die Benutzerin an.":"Der Server antwortet nur: «E-Mail oder Passwort falsch». So verrät er nicht, ob es ein Konto mit dieser E-Mail gibt."}</p>
+    <p>Danach vergisst der Server das eingegebene Passwort sofort wieder.</p>`}
+  P.innerHTML=h;
+  $("prev").disabled=step===0;$("next").disabled=step===4;
+}
+function move(d){let i=step+d;while(i>=0&&i<=4&&!allowed(i))i+=d;if(i>=0&&i<=4){step=i;render()}}
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
+async function check(){
+  const u=$("u").value.trim(),p=$("p").value;
+  if(!u||!p){$("err").textContent="Geben Sie E-Mail und Passwort ein.";return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u)){$("err").textContent="Geben Sie eine gültige E-Mail-Adresse ein.";return}
+  $("err").textContent="";
+  const row=db.find(r=>r.u.toLowerCase()===u.toLowerCase())||null;
+  st={u,p,row,calc:await sha(p)};step=0;render();
+}
+$("f").onsubmit=e=>{e.preventDefault();check()};
+["u","p"].forEach(id=>$(id).oninput=()=>$("err").textContent="");
+document.querySelectorAll(".quick button").forEach(b=>b.onclick=()=>{$("u").value=b.dataset.u;$("p").value=b.dataset.p;check()});
+(async()=>{try{db=await Promise.all(USERS.map(async([u,pw])=>({u,h:await sha(pw)})));await check()}catch(e){$("panel").textContent="Ihr Browser kann hier keine Hashwerte berechnen."}})();
+</script>
+</body>
+</html>

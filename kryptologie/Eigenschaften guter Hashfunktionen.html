@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+Einsatztyp: Lernmaterial Informatik, Zielgruppe Schüler:innen, Gerät gemischt, Deutsch (CH, kein ß).
+Inhalt: sieben Eigenschaften guter Hashfunktionen (deterministisch, feste Länge, effizient, Lawineneffekt, Gleichverteilung, Einweg, Kollisionsresistenz), je mit «Was heisst das?», «Warum wichtig?», «Ohne diese Eigenschaft …» und einer kleinen Live-Demo; Vergleichstabelle Buchstabensumme / MD5 / SHA-256; Merke.
+Funktionen: volle Interaktivität, echte SHA-256-Berechnung im Browser, keine Übungen mit Lösungen, keine Datenhaltung, kein Export.
+Design: «Technisch» (Polar Night, eckig, Google Sans Code für Labels), Variante «Hell» und Umschalter entfernt. Ansprache in Sie-Form.
+-->
+<html lang="de-CH" data-v="tech">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eigenschaften einer guten Hashfunktion</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;--nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;--nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+}
+html[data-v="tech"]{--bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--line:var(--nord3);--text:var(--nord6);--muted:var(--nord4);--accent:var(--nord8);--r:4px;--label-font:var(--font-mono)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.6;transition:background .3s,color .3s}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{border-bottom:4px solid;border-image:linear-gradient(90deg,var(--nord8) 0 14%,var(--nord14) 14% 28%,var(--nord13) 28% 42%,var(--nord12) 42% 57%,var(--nord7) 57% 71%,var(--nord15) 71% 85%,var(--nord11) 85%) 1}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:18px}
+h1{font-size:clamp(26px,4.4vw,36px);font-weight:700;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted)}
+.switch{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:14px;font-family:var(--label-font)}
+.switch button{border:0;background:transparent;padding:6px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--accent);color:var(--nord0);font-weight:600}
+.overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+.overview a{display:block;text-decoration:none;color:var(--nord0);background:var(--sc);border-radius:calc(var(--r)/1.5);padding:10px 12px;font-weight:600;line-height:1.3;font-size:15px}
+.overview a small{display:block;font-weight:400;font-family:var(--font-mono);font-size:12px}
+section.sec{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--sc);border-radius:var(--r);padding:20px;margin:20px 0}
+h2{margin:0 0 8px;font-size:24px;font-weight:700;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h3{font-size:17px;font-weight:600;margin:0 0 4px}
+.num{font-family:var(--font-mono);font-size:15px;background:var(--sc);color:var(--nord0);border-radius:999px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+p{max-width:72ch;margin:6px 0}
+.lbl{font-family:var(--label-font);font-size:13px;color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+code{font-family:var(--font-mono);font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:10px 0 4px}
+.tile{background:var(--surface-2);border-radius:calc(var(--r)/2);padding:12px 14px;border-left:6px solid var(--tc);border-top-left-radius:0;border-bottom-left-radius:0}
+.tile.what{--tc:var(--nord9)}.tile.why{--tc:var(--nord14)}.tile.without{--tc:var(--nord11)}
+.tile p{font-size:16px;margin:0}
+.demo{border:2px dashed var(--sc);border-radius:calc(var(--r)/1.5);padding:14px 16px;margin-top:14px}
+.demo>.lbl:first-child{display:block;margin-bottom:6px;font-weight:600}
+input[type=text]{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:calc(var(--r)/2);background:var(--surface-2)}
+input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{padding:8px 14px;border-radius:calc(var(--r)/2);border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--nord0)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.hex{font-family:var(--font-mono);font-size:14px;line-height:1.6;word-break:break-all}
+.box{background:var(--surface-2);border-radius:calc(var(--r)/2);padding:10px 12px;margin:8px 0}
+.diff{background:rgba(191,97,106,.45);border-radius:2px}
+.bar{height:14px;background:var(--surface-2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.bar>div{height:100%;background:var(--bc,var(--nord12));transition:width .3s}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px;font-family:var(--label-font)}
+td.m{font-family:var(--font-mono)}
+.tw{overflow-x:auto}
+.pill{display:inline-block;border-radius:999px;padding:0 10px;font-size:14px;color:var(--nord0);font-weight:600}
+.pill.ok{background:var(--nord14)}.pill.no{background:var(--nord11)}.pill.mid{background:var(--nord13)}
+.hist{display:flex;align-items:flex-end;gap:3px;height:130px;border-bottom:1px solid var(--line);padding-top:6px}
+.hist div{flex:1;background:var(--hc);border-radius:3px 3px 0 0;min-height:1px;transition:height .4s}
+.hist-l{display:flex;gap:3px;font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.hist-l span{flex:1;text-align:center}
+.msg{border-left:6px solid var(--mc);background:var(--surface-2);padding:10px 14px;margin:10px 0}
+.msg.bad{--mc:var(--nord11)}.msg.ok{--mc:var(--nord14)}.msg.info{--mc:var(--nord8)}.msg.warn{--mc:var(--nord13)}
+.merke{background:rgba(180,142,173,.15);border:2px solid var(--nord15);border-radius:var(--r);padding:18px 20px;margin:20px 0}
+.merke ul{margin:6px 0 0;padding-left:1.2em}
+footer{color:var(--muted);font-size:14px;padding:10px 16px 30px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Was macht eine gute Hashfunktion aus?</h1>
+      <p class="sub">Sieben Eigenschaften, warum jede zählt und was ohne sie schiefgeht</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p>Eine Hashfunktion macht aus einer beliebigen Eingabe einen kurzen «Fingerabdruck». Damit man diesem Fingerabdruck vertrauen kann, muss die Funktion mehrere Eigenschaften gleichzeitig erfüllen. Jede Karte unten erklärt eine davon und enthält einen kleinen Versuch mit echtem SHA-256.</p>
+  <nav class="overview" aria-label="Eigenschaften">
+    <a href="#e1" style="--sc:var(--nord8)"><small>1</small>Deterministisch</a>
+    <a href="#e2" style="--sc:var(--nord14)"><small>2</small>Feste Länge</a>
+    <a href="#e3" style="--sc:var(--nord13)"><small>3</small>Schnell berechenbar</a>
+    <a href="#e4" style="--sc:var(--nord12)"><small>4</small>Lawineneffekt</a>
+    <a href="#e5" style="--sc:var(--nord7)"><small>5</small>Gleichverteilung</a>
+    <a href="#e6" style="--sc:var(--nord15)"><small>6</small>Einwegfunktion</a>
+    <a href="#e7" style="--sc:var(--nord11)"><small>7</small>Kollisions&shy;resistenz</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="sec" id="e1" style="--sc:var(--nord8)">
+    <h2><span class="num">1</span>Deterministisch</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Dieselbe Eingabe ergibt immer genau denselben Hash, egal wann, wo und auf welchem Computer.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Nur so kann man später vergleichen: Der Server hasht das eingegebene Passwort und vergleicht mit dem gespeicherten Hash.</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… würde auch das richtige Passwort abgelehnt, und keine Prüfsumme würde je stimmen.</p></div>
+    </div>
+    <div class="demo">
+      <span class="lbl">Versuch: mehrmals hashen</span>
+      <div class="row"><div style="flex:1;min-width:180px"><input type="text" id="d1" value="Sommer2026!" aria-label="Eingabe"></div><button class="btn primary" id="d1go">Hashen</button></div>
+      <div class="tw" style="margin-top:8px"><table><thead><tr><th>#</th><th>gute Funktion (SHA-256)</th><th>kaputte Funktion (mit Zufall)</th></tr></thead><tbody id="d1tab"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="sec" id="e2" style="--sc:var(--nord14)">
+    <h2><span class="num">2</span>Feste Ausgabelänge</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Ob ein Buchstabe oder ein ganzer Film: Der Hash ist immer gleich lang. Bei SHA-256 sind es 256 Bit = 64 Hex-Zeichen.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Hashes lassen sich einfach speichern, vergleichen und anzeigen. Eine Datenbank braucht dafür ein Feld mit fester Grösse.</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… wäre der Hash einer grossen Datei genauso gross wie die Datei selbst. Ein Fingerabdruck wäre nutzlos.</p></div>
+    </div>
+    <div class="demo">
+      <span class="lbl">Versuch: Eingabe verlängern</span>
+      <div class="row"><button class="btn primary" id="d2x">Eingabe × 10</button><button class="btn" id="d2r">Zurücksetzen</button></div>
+      <div class="cols" style="margin-top:10px">
+        <div><div class="lbl" id="d2il"></div><div class="bar" style="--bc:var(--nord9)"><div id="d2ib"></div></div></div>
+        <div><div class="lbl">Hash: immer 64 Zeichen</div><div class="bar" style="--bc:var(--nord14)"><div style="width:100%"></div></div></div>
+      </div>
+      <div class="box"><div class="lbl">SHA-256</div><div class="hex" id="d2h"></div></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="sec" id="e3" style="--sc:var(--nord13)">
+    <h2><span class="num">3</span>Schnell berechenbar</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Der Hash lässt sich auch für grosse Datenmengen in kurzer Zeit berechnen.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Downloads prüfen, Dateien vergleichen oder Daten in Hashtabellen finden muss tausendfach pro Sekunde gehen.</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… würden Programme spürbar langsam, und niemand würde Prüfsummen verwenden.</p></div>
+    </div>
+    <div class="msg warn"><b>Ausnahme Passwörter:</b> Hier ist «schnell» schlecht, weil auch Angreifer schnell durchprobieren könnten. Für Passwörter verwendet man darum bewusst langsame Verfahren wie bcrypt oder Argon2.</div>
+    <div class="demo">
+      <span class="lbl">Versuch: Tempo messen</span>
+      <div class="row"><button class="btn primary" id="d3go">10'000 Hashes berechnen</button><span id="d3out" class="mono"></span></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="sec" id="e4" style="--sc:var(--nord12)">
+    <h2><span class="num">4</span>Lawineneffekt</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Ändert sich die Eingabe nur minimal, ändert sich etwa die Hälfte aller Bits im Hash.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Ähnliche Eingaben verraten sich nicht durch ähnliche Hashes. Man kann sich nicht schrittweise an ein Passwort «heranpirschen».</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… sähe man am Hash, dass «Passwort1» und «Passwort2» fast gleich sind. Ein Angreifer könnte Zeichen für Zeichen raten.</p></div>
+    </div>
+    <div class="demo">
+      <span class="lbl">Versuch: ein Zeichen ändern</span>
+      <div class="cols">
+        <div><input type="text" id="d4a" value="Passwort1" aria-label="Eingabe A"><div class="box"><div class="hex" id="d4ha"></div></div></div>
+        <div><input type="text" id="d4b" value="Passwort2" aria-label="Eingabe B"><div class="box"><div class="hex" id="d4hb"></div></div></div>
+      </div>
+      <div class="lbl" id="d4l"></div>
+      <div class="bar"><div id="d4bar"></div></div>
+      <p style="font-size:15px;color:var(--muted)">Rot markiert: Hex-Zeichen, die sich unterscheiden.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="sec" id="e5" style="--sc:var(--nord7)">
+    <h2><span class="num">5</span>Gleichverteilung</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Alle möglichen Hashwerte kommen ungefähr gleich oft vor. Keine Werte sind beliebter als andere.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Hashtabellen verteilen Daten auf Fächer. Sind alle Fächer gleich voll, findet man jeden Eintrag schnell. Und es gibt weniger Kollisionen.</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… stauen sich viele Einträge in wenigen Fächern, Suchen wird langsam und Kollisionen werden häufig.</p></div>
+    </div>
+    <div class="demo">
+      <span class="lbl">Versuch: über 100 Vornamen auf 16 Fächer verteilen</span>
+      <div class="cols">
+        <div><h3>Schlecht: erster Buchstabe mod 16</h3><div class="hist" id="h-bad" style="--hc:var(--nord11)"></div><div class="hist-l" id="h-bad-l"></div><div class="lbl" id="h-bad-s"></div></div>
+        <div><h3>Gut: SHA-256 mod 16</h3><div class="hist" id="h-good" style="--hc:var(--nord14)"></div><div class="hist-l" id="h-good-l"></div><div class="lbl" id="h-good-s"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="sec" id="e6" style="--sc:var(--nord15)">
+    <h2><span class="num">6</span>Einwegfunktion</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Vom Hash kommt man nicht zurück zur Eingabe. Es gibt keinen Rechenweg rückwärts, man kann nur raten und vergleichen.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Wird eine Passwort-Datenbank gestohlen, stehen dort nur Hashes. Die Passwörter selbst bleiben geheim.</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… könnte ein Dieb alle Passwörter aus den Hashes zurückrechnen. Hashen wäre dann nicht besser als Klartext.</p></div>
+    </div>
+    <div class="demo">
+      <span class="lbl">Versuch: Geheime PIN aus dem Hash finden</span>
+      <p>Hier ist der SHA-256-Hash einer zufälligen 3-stelligen PIN. Zurückrechnen geht nicht, aber durchprobieren schon.</p>
+      <div class="box"><div class="hex" id="d6h"></div></div>
+      <div class="row"><button class="btn primary" id="d6go">Alle PINs durchprobieren</button><button class="btn" id="d6new">Neue PIN</button><span id="d6out"></span></div>
+      <h3 style="margin-top:14px">Darum zählt die Länge der Eingabe</h3>
+      <div class="tw"><table><thead><tr><th>Geheimnis</th><th>Möglichkeiten</th><th>Durchprobieren bei 1 Milliarde Hashes pro Sekunde</th></tr></thead><tbody id="d6tab"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="sec" id="e7" style="--sc:var(--nord11)">
+    <h2><span class="num">7</span>Kollisionsresistenz</h2>
+    <div class="three">
+      <div class="tile what"><h3>Was heisst das?</h3><p>Es ist praktisch unmöglich, zwei verschiedene Eingaben mit demselben Hash zu finden. Kollisionen gibt es zwar immer, man findet sie nur nicht.</p></div>
+      <div class="tile why"><h3>Warum wichtig?</h3><p>Ein Hash soll eine Datei eindeutig kennzeichnen. Digitale Signaturen und Zertifikate unterschreiben eigentlich nur den Hash.</p></div>
+      <div class="tile without"><h3>Ohne diese Eigenschaft …</h3><p>… könnte jemand einen harmlosen und einen bösartigen Vertrag mit gleichem Hash bauen. Die Unterschrift gälte dann für beide.</p></div>
+    </div>
+    <p>Wegen des Geburtstagsparadoxes braucht man für eine Kollision bei einem Hash mit n Bit nur etwa 2<sup>n/2</sup> Versuche. Darum braucht ein sicherer Hash viele Bit.</p>
+    <div class="demo">
+      <span class="lbl">Aufwand für eine Kollision (bei 1 Milliarde Hashes pro Sekunde)</span>
+      <div class="tw"><table><thead><tr><th>Hashlänge</th><th>Versuche ≈ 2<sup>n/2</sup></th><th>Dauer</th><th>Beurteilung</th></tr></thead><tbody id="d7tab"></tbody></table></div>
+      <div class="msg bad">MD5 hat zwar 128 Bit, aber wegen Schwächen im Aufbau findet man Kollisionen in Sekunden statt in Jahrtausenden. Die Hashlänge allein reicht also nicht.</div>
+    </div>
+  </section>
+
+  <section class="sec" style="--sc:var(--nord10)">
+    <h2><span class="num">★</span>Drei Hashfunktionen im Vergleich</h2>
+    <div class="tw"><table>
+      <thead><tr><th>Eigenschaft</th><th>Buchstabensumme</th><th>MD5</th><th>SHA-256</th></tr></thead>
+      <tbody>
+        <tr><td>1 Deterministisch</td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td></tr>
+        <tr><td>2 Feste Länge</td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td></tr>
+        <tr><td>3 Schnell</td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td></tr>
+        <tr><td>4 Lawineneffekt</td><td><span class="pill no">✗</span> ein Zeichen ändert wenig</td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td></tr>
+        <tr><td>5 Gleichverteilung</td><td><span class="pill mid">~</span> abhängig von m</td><td><span class="pill ok">✓</span></td><td><span class="pill ok">✓</span></td></tr>
+        <tr><td>6 Einwegfunktion</td><td><span class="pill no">✗</span> Eingabe leicht konstruierbar</td><td><span class="pill mid">~</span> praktisch noch nicht gebrochen</td><td><span class="pill ok">✓</span></td></tr>
+        <tr><td>7 Kollisionsresistenz</td><td><span class="pill no">✗</span> Buchstaben vertauschen genügt</td><td><span class="pill no">✗</span> seit 2004 gebrochen</td><td><span class="pill ok">✓</span></td></tr>
+      </tbody>
+    </table></div>
+    <p style="font-size:15px;color:var(--muted)">Die Eigenschaften 1 bis 3 erfüllt fast jede Hashfunktion. Die Eigenschaften 4 bis 7 unterscheiden eine kryptografische Hashfunktion von einer einfachen.</p>
+  </section>
+
+  <div class="merke">
+    <b style="font-size:19px">★ Merke</b>
+    <ul>
+      <li>Deterministisch, feste Länge und schnell: Das braucht jede Hashfunktion, damit sie überhaupt nützlich ist.</li>
+      <li>Lawineneffekt und Gleichverteilung sorgen dafür, dass Hashes keine Muster zeigen.</li>
+      <li>Einweg und Kollisionsresistenz machen eine Hashfunktion sicher. Fehlt eine davon, gilt sie als gebrochen.</li>
+      <li>Für Passwörter kommt eine weitere Eigenschaft dazu: absichtlich langsam (bcrypt, Argon2).</li>
+    </ul>
+  </div>
+</main>
+<footer>Alle Hashwerte werden mit SHA-256 in Ihrem Browser berechnet.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const enc=new TextEncoder();
+async function shaB(s){return new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s)))}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function sha(s){return hex(await shaB(s))}
+const fmt=n=>Math.round(n).toLocaleString("de-CH");
+function sci(x){if(x<1e6)return fmt(x);const e=Math.floor(Math.log10(x));return `${(x/10**e).toFixed(1).replace(".",",")} · 10<sup>${e}</sup>`}
+function dur(sec){
+  if(sec<1)return "unter 1 Sekunde";
+  if(sec<60)return `${Math.round(sec)} Sekunden`;
+  if(sec<3600)return `${Math.round(sec/60)} Minuten`;
+  if(sec<86400)return `${Math.round(sec/3600)} Stunden`;
+  if(sec<31557600)return `${Math.round(sec/86400)} Tage`;
+  const y=sec/31557600;return y<1e6?`${fmt(y)} Jahre`:`${sci(y)} Jahre`;
+}
+
+/* 1 */
+let n1=0,first1=null;
+$("d1go").onclick=async()=>{
+  const v=$("d1").value,h=await sha(v),bad=await sha(v+Math.random());n1++;
+  const same=first1&&first1.v===v?(first1.h===h?' <span class="pill ok">✓ gleich</span>':""):"";
+  if(!first1||first1.v!==v){first1={v,h};$("d1tab").innerHTML=""}
+  $("d1tab").insertAdjacentHTML("afterbegin",`<tr><td>${n1}</td><td class="m">${h.slice(0,20)}…${same}</td><td class="m">${bad.slice(0,20)}… <span class="pill no">✗ anders</span></td></tr>`);
+  const rows=$("d1tab").rows;while(rows.length>5)rows[rows.length-1].remove();
+};
+$("d1").oninput=()=>{first1=null;$("d1tab").innerHTML="";n1=0};
+$("d1go").click();$("d1go").click();
+
+/* 2 */
+const base2="Hallo ";let txt2=base2;
+async function draw2(){
+  $("d2il").textContent=`Eingabe: ${fmt(txt2.length)} Zeichen`;
+  $("d2ib").style.width=Math.min(100,Math.log10(txt2.length)/7*100)+"%";
+  $("d2h").textContent=await sha(txt2);
+}
+$("d2x").onclick=()=>{if(txt2.length<5e6)txt2=txt2.repeat(10);draw2()};
+$("d2r").onclick=()=>{txt2=base2;draw2()};draw2();
+
+/* 3 */
+$("d3go").onclick=async()=>{
+  $("d3go").disabled=true;$("d3out").textContent="rechne …";
+  const t0=performance.now();for(let k=0;k<10;k++)await Promise.all(Array.from({length:1000},(_,j)=>shaB("test"+k+"-"+j)));
+  const ms=performance.now()-t0;
+  $("d3out").innerHTML=`${fmt(ms)} ms → etwa ${fmt(10000/ms*1000)} Hashes pro Sekunde, hier im Browser`;$("d3go").disabled=false;
+};
+
+/* 4 */
+async function draw4(){
+  const a=await shaB($("d4a").value),b=await shaB($("d4b").value),ha=hex(a),hb=hex(b);
+  $("d4ha").textContent=ha;$("d4hb").innerHTML=[...hb].map((c,i)=>c===ha[i]?c:`<span class="diff">${c}</span>`).join("");
+  let bits=0;for(let i=0;i<32;i++){let x=a[i]^b[i];while(x){bits+=x&1;x>>=1}}
+  $("d4l").textContent=`${bits} von 256 Bit verschieden (${Math.round(bits/2.56)} %)`;$("d4bar").style.width=bits/2.56+"%";
+}
+$("d4a").oninput=draw4;$("d4b").oninput=draw4;draw4();
+
+/* 5 */
+const NAMES="Anna Andrea Alex Alina Amelie Anja Adrian Aaron Ben Benjamin Bruno Bianca Barbara Beat Carla Chiara Claudio David Daniel Dario Daria Denise Elena Elias Emma Emil Eva Erik Fabian Felix Fiona Florian Franziska Gabriel Gian Giulia Hannah Hanna Helen Ivan Ida Isabel Jan Jana Jasmin Jonas Julia Julian Jan Joel Kevin Katrin Kim Lara Laura Lea Leon Lena Levin Lia Linus Livia Luca Lukas Luis Lynn Manuel Marco Maria Marie Mia Michael Mila Moritz Nadia Nico Nina Noah Nora Olivia Oskar Patrick Paul Petra Rafael Rahel Robin Ronja Sara Selina Simon Sofia Sophie Stefan Tim Timo Tobias Tom Valentin Vanessa Vera Yannick Yara Zoe Alessio Leonie Melina Matteo Samuel Sven Ursina Reto Urs Marco Nils Jael Elin".split(" ").filter((n,i,a)=>a.indexOf(n)===i).slice(0,120);
+function hist(id,counts){
+  const mx=Math.max(...counts);
+  $(id).innerHTML=counts.map(c=>`<div style="height:${c/mx*100}%" title="${c}"></div>`).join("");
+  $(id+"-l").innerHTML=counts.map((c,i)=>`<span>${i.toString(16)}</span>`).join("");
+  $(id+"-s").textContent=`volles Fach: ${mx} Namen · leere Fächer: ${counts.filter(c=>!c).length} · ideal wären je ${(NAMES.length/16).toFixed(1).replace(".",",")}`;
+}
+(async()=>{
+  const bad=Array(16).fill(0),good=Array(16).fill(0);
+  for(const n of NAMES){bad[n.codePointAt(0)%16]++;good[(await shaB(n))[31]%16]++}
+  hist("h-bad",bad);hist("h-good",good);
+})();
+
+/* 6 */
+let pinHash="";
+async function newPin(){const p=String(Math.floor(Math.random()*1000)).padStart(3,"0");pinHash=await sha(p);$("d6h").textContent=pinHash;$("d6out").textContent=""}
+$("d6new").onclick=newPin;
+$("d6go").onclick=async()=>{
+  const t0=performance.now();let found=null,t=0;
+  for(let i=0;i<1000&&!found;i++){t++;const p=String(i).padStart(3,"0");if(await sha(p)===pinHash)found=p}
+  $("d6out").innerHTML=`<span class="pill ok">✓ gefunden</span> PIN <b class="mono">${found}</b> nach ${t} Versuchen in ${fmt(performance.now()-t0)} ms`;
+};
+newPin();
+$("d6tab").innerHTML=[
+  ["3-stellige PIN",1e3],["4-stellige PIN",1e4],["8 Kleinbuchstaben",26**8],["8 Zeichen gemischt (94 Zeichen)",94**8],["12 Zeichen gemischt",94**12],["16 Zeichen gemischt",94**16]
+].map(([n,x])=>`<tr><td>${n}</td><td class="m">${sci(x)}</td><td>${dur(x/1e9)}</td></tr>`).join("");
+
+/* 7 */
+$("d7tab").innerHTML=[[32,"unsicher"],[64,"unsicher"],[128,"knapp"],[256,"sicher (SHA-256)"]].map(([n,b])=>{
+  const x=2**(n/2),cls=n<=64?"no":n===128?"mid":"ok";
+  return `<tr><td class="m">${n} Bit</td><td class="m">${sci(x)}</td><td>${dur(x/1e9)}</td><td><span class="pill ${cls}">${cls==="ok"?"✓":cls==="no"?"✗":"~"} ${b}</span></td></tr>`}).join("");
+
+</script>
+</body>
+</html>

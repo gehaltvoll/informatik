@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+Einsatztyp: Lernmaterial Informatik, Zielgruppe Schüler:innen, Gerät gemischt, Deutsch (CH, kein ß).
+Inhalt: 1) Wie eine Hashfunktion arbeitet (Trichter-Bild, Live-Hash, Lawineneffekt), 2) Schubfachprinzip mit Mini-Hash und Fächern, 3) Geburtstagsexperiment: Kollision finden bei n Bit, 4) Warum Kollisionen gefährlich sind: zweites Passwort finden bei kurzer Hashlänge, Merke.
+Funktionen: volle Interaktivität, echte SHA-256-Berechnung im Browser (gekürzt auf n Bit für die Experimente), keine Datenhaltung, kein Export.
+Design: «Technisch» (Polar Night, eckig, Google Sans Code für Labels), Variante «Hell» und Umschalter entfernt. Ansprache in Sie-Form.
+-->
+<html lang="de-CH" data-v="tech">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hashfunktionen und Kollisionen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;--nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;--nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+}
+html[data-v="tech"]{--bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--line:var(--nord3);--text:var(--nord6);--muted:var(--nord4);--accent:var(--nord8);--r:4px;--label-font:var(--font-mono)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.6;transition:background .3s,color .3s}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{border-bottom:4px solid;border-image:linear-gradient(90deg,var(--nord15) 0 25%,var(--nord12) 25% 50%,var(--nord13) 50% 75%,var(--nord11) 75%) 1}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:18px}
+h1{font-size:clamp(26px,4.4vw,36px);font-weight:700;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted)}
+.switch{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:14px;font-family:var(--label-font)}
+.switch button{border:0;background:transparent;padding:6px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--accent);color:var(--nord0);font-weight:600}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+nav.toc a{font-size:14px;font-family:var(--label-font);text-decoration:none;color:var(--nord0);background:var(--sc);border-radius:999px;padding:3px 12px;font-weight:600}
+section.sec{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--sc);border-radius:var(--r);padding:20px;margin:20px 0}
+h2{margin:0 0 4px;font-size:24px;font-weight:700;display:flex;align-items:center;gap:10px}
+h3{font-size:18px;font-weight:600;margin:18px 0 6px}
+.num{font-family:var(--font-mono);font-size:15px;background:var(--sc);color:var(--nord0);border-radius:999px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+p{max-width:70ch;margin:8px 0}
+.lbl{font-family:var(--label-font);font-size:13px;color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:calc(var(--r)/2);background:var(--surface-2)}
+input:focus,button:focus-visible,select:focus{outline:3px solid var(--accent);outline-offset:2px}
+.btn{padding:9px 16px;border-radius:calc(var(--r)/2);border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--nord0)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.box{background:var(--surface-2);border-radius:calc(var(--r)/2);padding:12px 14px;margin:10px 0;overflow-wrap:anywhere}
+.hex{font-family:var(--font-mono);font-size:14px;line-height:1.7;word-break:break-all}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.prop{border:2px solid var(--pc);border-radius:calc(var(--r)/1.5);padding:12px 14px;background:var(--surface)}
+.prop b{display:block;font-weight:600}
+.prop span{font-size:15px;color:var(--muted)}
+.prop i{font-style:normal;display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--pc);color:var(--nord0);align-items:center;justify-content:center;font-weight:700;margin-bottom:6px}
+.diff{background:rgba(191,97,106,.45);border-radius:2px}
+.bar{height:14px;background:var(--surface-2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.bar>div{height:100%;background:var(--nord12);transition:width .3s}
+svg{width:100%;height:auto;display:block}
+.svgt{fill:var(--text);font-family:var(--font)}
+.svgm{fill:var(--text);font-family:var(--font-mono);font-size:13px}
+.svgl{fill:var(--muted);font-family:var(--font);font-size:13px}
+.flowline{stroke:var(--muted);stroke-width:1.5;fill:none}
+.grid{display:grid;gap:6px;margin-top:12px}
+.cell{border:1px solid var(--line);border-radius:calc(var(--r)/3);min-height:64px;padding:4px 6px;background:var(--surface-2);font-size:12px;line-height:1.35;overflow:hidden;transition:background .3s,border-color .3s}
+.cell .ix{font-family:var(--font-mono);color:var(--muted);font-size:11px;display:block}
+.cell.used{background:rgba(163,190,140,.35);border-color:var(--nord14)}
+.cell.coll{background:rgba(191,97,106,.35);border:2px solid var(--nord11)}
+.cell.flash{outline:3px solid var(--accent)}
+.cell .w{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--surface-2);border-radius:calc(var(--r)/2);padding:10px 12px}
+.stat b{display:block;font-size:24px;font-weight:700;font-family:var(--font-mono)}
+.msg{border-left:6px solid var(--mc);background:var(--surface-2);padding:10px 14px;margin:12px 0;border-radius:0}
+.msg.bad{--mc:var(--nord11)}.msg.ok{--mc:var(--nord14)}.msg.info{--mc:var(--nord8)}.msg.warn{--mc:var(--nord13)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.runs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.run{display:grid;grid-template-columns:90px 1fr 90px;gap:8px;align-items:center;font-size:14px}
+.run .bar>div{background:var(--nord13)}
+.exp{position:relative}
+.merke{background:rgba(180,142,173,.15);border:2px solid var(--nord15);border-radius:var(--r);padding:18px 20px;margin:20px 0}
+.merke ul{margin:6px 0 0;padding-left:1.2em}
+footer{color:var(--muted);font-size:14px;padding:10px 16px 30px;text-align:center}
+@media(max-width:600px){.cell{min-height:52px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Hashfunktionen und Kollisionen</h1>
+      <p class="sub">Was eine Hashfunktion macht und warum zwei Eingaben denselben Hash haben können</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="toc" aria-label="Inhalt">
+    <a href="#s1" style="--sc:var(--nord15)">1 Was ist ein Hash?</a>
+    <a href="#s2" style="--sc:var(--nord12)">2 Schubfachprinzip</a>
+    <a href="#s3" style="--sc:var(--nord13)">3 Kollision finden</a>
+    <a href="#s4" style="--sc:var(--nord11)">4 Warum gefährlich?</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="sec" id="s1" style="--sc:var(--nord15)">
+    <h2><span class="num">1</span>Was macht eine Hashfunktion?</h2>
+    <p>Eine Hashfunktion nimmt eine beliebig lange Eingabe und macht daraus einen Wert mit fester Länge, den <b>Hash</b>. Bei SHA-256 sind das immer 256 Bit, also 64 Hex-Zeichen.</p>
+    <svg viewBox="0 0 760 230" role="img" aria-label="Eingaben verschiedener Länge gehen durch die Hashfunktion und kommen als gleich lange Hashes heraus">
+      <g id="funnel-in"></g>
+      <polygon points="300,20 450,92 450,138 300,210" fill="var(--nord12)" fill-opacity=".3" stroke="var(--nord12)" stroke-width="2"/>
+      <text class="svgt" x="368" y="112" text-anchor="middle" font-weight="600" font-size="15">Hash-</text>
+      <text class="svgt" x="368" y="130" text-anchor="middle" font-weight="600" font-size="15">funktion</text>
+      <g id="funnel-out"></g>
+    </svg>
+
+    <h3>Ausprobieren</h3>
+    <div class="cols">
+      <div>
+        <label class="lbl" for="in1">Eingabe A</label>
+        <input type="text" id="in1" value="Hallo">
+        <div class="box"><div class="lbl">SHA-256 von A</div><div class="hex" id="h1"></div></div>
+      </div>
+      <div>
+        <label class="lbl" for="in2">Eingabe B</label>
+        <input type="text" id="in2" value="hallo">
+        <div class="box"><div class="lbl">SHA-256 von B</div><div class="hex" id="h2"></div></div>
+      </div>
+    </div>
+    <div class="lbl" id="bitlabel" style="margin-top:4px"></div>
+    <div class="bar" aria-hidden="true"><div id="bitbar" style="width:0"></div></div>
+    <p style="font-size:15px;color:var(--muted)">Rot markiert sind die Hex-Zeichen in B, die sich von A unterscheiden.</p>
+
+    <div class="props">
+      <div class="prop" style="--pc:var(--nord8)"><i>1</i><b>Gleich rein, gleich raus</b><span>Dieselbe Eingabe ergibt immer denselben Hash.</span></div>
+      <div class="prop" style="--pc:var(--nord14)"><i>2</i><b>Feste Länge</b><span>Ob ein Buchstabe oder ein ganzes Buch: Der Hash ist immer gleich lang.</span></div>
+      <div class="prop" style="--pc:var(--nord12)"><i>3</i><b>Lawineneffekt</b><span>Eine winzige Änderung verändert etwa die Hälfte aller Bits.</span></div>
+      <div class="prop" style="--pc:var(--nord15)"><i>4</i><b>Einweg</b><span>Aus dem Hash lässt sich die Eingabe nicht zurückrechnen.</span></div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="sec" id="s2" style="--sc:var(--nord12)">
+    <h2><span class="num">2</span>Das Schubfachprinzip</h2>
+    <p>Es gibt unendlich viele mögliche Eingaben, aber nur endlich viele Hashes. Also <b>müssen</b> manche Eingaben denselben Hash bekommen. Das nennt man eine <b>Kollision</b>.</p>
+    <p>Stellen Sie sich jeden möglichen Hash als Schubfach vor. Hier verwenden wir einen Mini-Hash mit nur wenigen Bit, also wenigen Fächern. Jedes Wort landet im Fach, das sein Hash angibt.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="lbl" for="bits2">Hashlänge</label>
+      <select id="bits2" class="btn" style="font-weight:400">
+        <option value="3">3 Bit = 8 Fächer</option>
+        <option value="4" selected>4 Bit = 16 Fächer</option>
+        <option value="5">5 Bit = 32 Fächer</option>
+        <option value="6">6 Bit = 64 Fächer</option>
+      </select>
+      <button class="btn primary" id="add1">+ 1 Wort</button>
+      <button class="btn" id="add10">+ 10 Wörter</button>
+      <button class="btn" id="reset2">Leeren</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:1;min-width:180px"><input type="text" id="own" placeholder="Eigenes Wort eingeben" aria-label="Eigenes Wort"></div>
+      <button class="btn" id="addown">Einwerfen</button>
+    </div>
+    <div class="msg info" id="msg2">Werfen Sie Wörter ein und beobachten Sie, wann das erste Fach doppelt belegt ist.</div>
+    <div class="stats">
+      <div class="stat"><span class="lbl">Wörter</span><b id="st-w">0</b></div>
+      <div class="stat"><span class="lbl">belegte Fächer</span><b id="st-f">0</b></div>
+      <div class="stat"><span class="lbl">Kollisionen</span><b id="st-k">0</b></div>
+    </div>
+    <div class="row" style="gap:16px;font-size:14px;margin-top:10px;color:var(--muted)">
+      <span><span class="cell used" style="display:inline-block;min-height:0;width:18px;height:14px;vertical-align:-2px;padding:0"></span> ein Wort im Fach</span>
+      <span><span class="cell coll" style="display:inline-block;min-height:0;width:18px;height:14px;vertical-align:-2px;padding:0"></span> ✗ Kollision: mehrere Wörter</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- 3 -->
+  <section class="sec" id="s3" style="--sc:var(--nord13)">
+    <h2><span class="num">3</span>Wie schnell findet man eine Kollision?</h2>
+    <p>Das Programm hasht zufällige Passwörter, bis zwei davon denselben gekürzten Hash haben. Überraschend: Man braucht viel weniger Versuche als es Hashes gibt, nur etwa die Wurzel davon. Das ist das <b>Geburtstagsparadox</b>: Schon bei 23 Personen haben mit über 50 % Wahrscheinlichkeit zwei am selben Tag Geburtstag.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="lbl" for="bits3" style="min-width:110px">Hashlänge: <b class="mono" id="bits3v">16</b> Bit</label>
+      <div style="flex:1;min-width:200px"><input type="range" id="bits3" min="8" max="32" step="1" value="16"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="lbl">mögliche Hashes</span><b id="st3-n"></b></div>
+      <div class="stat"><span class="lbl">erwartete Versuche (≈ 1,25·√n)</span><b id="st3-e"></b></div>
+      <div class="stat"><span class="lbl">Versuche bisher</span><b id="st3-t">0</b></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="go3">Kollision suchen</button>
+      <button class="btn" id="stop3" disabled>Stopp</button>
+    </div>
+    <div id="res3"></div>
+    <div class="runs" id="runs3"></div>
+    <div class="msg warn">Zum Vergleich mit echtem SHA-256 (256 Bit): Man bräuchte etwa 2<sup>128</sup> ≈ 3,4 · 10<sup>38</sup> Versuche. Selbst alle Computer der Welt zusammen schaffen das nicht in Milliarden Jahren.</div>
+  </section>
+
+  <!-- 4 -->
+  <section class="sec" id="s4" style="--sc:var(--nord11)">
+    <h2><span class="num">4</span>Warum sind Kollisionen gefährlich?</h2>
+    <p>Ein Server speichert nur den Hash eines Passworts. Bei der Anmeldung prüft er nur: Hat das eingegebene Passwort denselben Hash? Findet jemand ein <b>anderes</b> Passwort mit demselben Hash, kommt er auch hinein.</p>
+    <p>Hier ist der Hash absichtlich viel zu kurz. Das Programm probiert Passwörter durch, bis eines zum gespeicherten Hash passt.</p>
+    <div class="cols" style="margin-top:10px">
+      <div>
+        <label class="lbl" for="pw4">Echtes Passwort</label>
+        <input type="text" id="pw4" value="Sommer2026!">
+        <div class="row" style="margin-top:10px">
+          <label class="lbl" for="bits4" style="min-width:110px">Hashlänge: <b class="mono" id="bits4v">12</b> Bit</label>
+          <div style="flex:1;min-width:160px"><input type="range" id="bits4" min="8" max="20" step="1" value="12"></div>
+        </div>
+      </div>
+      <div class="box">
+        <div class="lbl">in der Datenbank gespeichert</div>
+        <div class="hex" id="stored4"></div>
+        <div class="lbl" style="margin-top:8px">erwartete Versuche bis zum Treffer</div>
+        <div class="mono" id="exp4"></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="go4">Falsches Passwort suchen</button>
+      <button class="btn" id="stop4" disabled>Stopp</button>
+      <span class="lbl" id="cnt4"></span>
+    </div>
+    <div id="res4"></div>
+  </section>
+
+  <div class="merke">
+    <b style="font-size:19px">★ Merke</b>
+    <ul>
+      <li>Eine Hashfunktion macht aus jeder Eingabe einen Wert mit fester Länge.</li>
+      <li>Weil es unendlich viele Eingaben, aber nur endlich viele Hashes gibt, existieren Kollisionen immer.</li>
+      <li>Eine gute Hashfunktion hat so viele mögliche Werte, dass man in der Praxis keine Kollision findet.</li>
+      <li>Ist der Hash zu kurz oder die Hashfunktion geknackt, kann ein falsches Passwort den Login bestehen. Darum gelten MD5 und SHA-1 heute als unsicher.</li>
+    </ul>
+  </div>
+</main>
+<footer>Alle Hashwerte werden mit SHA-256 in Ihrem Browser berechnet. Für die Experimente wird der Hash auf die ersten n Bit gekürzt.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const enc=new TextEncoder();
+async function sha(s){return new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s)))}
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function trunc(b,k){const v=((b[0]<<24)|(b[1]<<16)|(b[2]<<8)|b[3])>>>0;return k>=32?v:v>>>(32-k)}
+const fmtK=(v,k)=>v.toString(16).padStart(Math.ceil(k/4),"0");
+const fmt=n=>Math.round(n).toLocaleString("de-CH");
+
+/* 1 Trichter */
+const FUN=["a","Hallo Welt","Ein ganzes Buch …"];
+(async()=>{
+  let gi="",go="";
+  for(let i=0;i<FUN.length;i++){
+    const y=30+i*70,w=Math.min(250,40+FUN[i].length*8.2),h=hex(await sha(FUN[i]));
+    gi+=`<rect x="${270-w}" y="${y}" width="${w}" height="40" rx="8" fill="var(--nord15)" fill-opacity=".25" stroke="var(--nord15)"/><text class="svgt" x="${270-w/2}" y="${y+25}" text-anchor="middle" font-size="14">${esc(FUN[i])}</text><line class="flowline" x1="272" y1="${y+20}" x2="298" y2="${115+(i-1)*12}"/>`;
+    go+=`<line class="flowline" x1="452" y1="${115+(i-1)*12}" x2="488" y2="${y+20}"/><rect x="490" y="${y}" width="255" height="40" rx="8" fill="var(--nord14)" fill-opacity=".25" stroke="var(--nord14)"/><text class="svgm" x="617" y="${y+25}" text-anchor="middle">${h.slice(0,20)}…</text>`;
+  }
+  $("funnel-in").innerHTML=gi;$("funnel-out").innerHTML=go+`<text class="svgl" x="617" y="226" text-anchor="middle">immer 64 Hex-Zeichen</text><text class="svgl" x="150" y="226" text-anchor="middle">beliebig lang</text>`;
+})();
+
+/* 1 Live-Vergleich */
+async function live(){
+  const a=await sha($("in1").value),b=await sha($("in2").value),ha=hex(a),hb=hex(b);
+  $("h1").textContent=ha;
+  $("h2").innerHTML=[...hb].map((c,i)=>c===ha[i]?c:`<span class="diff">${c}</span>`).join("");
+  let bits=0;for(let i=0;i<32;i++){let x=a[i]^b[i];while(x){bits+=x&1;x>>=1}}
+  $("bitlabel").textContent=`${bits} von 256 Bit sind verschieden (${Math.round(bits/2.56)} %)`;
+  $("bitbar").style.width=(bits/2.56)+"%";
+}
+$("in1").oninput=live;$("in2").oninput=live;live();
+
+/* 2 Schubfächer */
+const WORDS="Apfel Banane Katze Hund Sonne Mond Haus Baum Velo Zug Berg See Buch Tisch Stuhl Fenster Lampe Brot Käse Milch Schule Pause Ferien Regen Schnee Wolke Stern Blume Vogel Fisch Maus Pferd Kuh Ziege Wald Fluss Brücke Strasse Auto Bus Tram Laptop Handy Server Router Pixel Bit Byte Code Daten Netz Hash Schloss Schlüssel Passwort Zürich Bülach Rhein Alpen Fondue Rösti Schoggi Gipfeli".split(" ");
+let k2=4,buckets=[],words2=[],firstColl=0,flashT;
+function draw2(){
+  const n=1<<k2;$("grid").style.gridTemplateColumns=`repeat(${n<=8?4:8},minmax(0,1fr))`;
+  $("grid").innerHTML=buckets.map((b,i)=>`<div class="cell ${b.length>1?"coll":b.length?"used":""}" id="c${i}"><span class="ix">Fach ${fmtK(i,k2)}${b.length>1?" ✗":""}</span>${b.map(w=>`<span class="w">${esc(w)}</span>`).join("")}</div>`).join("");
+  $("st-w").textContent=words2.length;
+  $("st-f").textContent=`${buckets.filter(b=>b.length).length}/${n}`;
+  $("st-k").textContent=buckets.reduce((s,b)=>s+Math.max(0,b.length-1),0);
+}
+function reset2(){k2=+$("bits2").value;buckets=Array.from({length:1<<k2},()=>[]);words2=[];firstColl=0;$("msg2").className="msg info";$("msg2").textContent="Werfen Sie Wörter ein und beobachten Sie, wann das erste Fach doppelt belegt ist.";draw2()}
+async function add2(w){
+  w=w.trim();if(!w)return;
+  const i=trunc(await sha(w),k2);buckets[i].push(w);words2.push(w);draw2();
+  const c=$("c"+i);c.classList.add("flash");clearTimeout(flashT);flashT=setTimeout(()=>c.classList.remove("flash"),600);
+  const m=$("msg2");
+  if(buckets[i].length>1){
+    if(!firstColl)firstColl=words2.length;
+    m.className="msg bad";m.innerHTML=`✗ Kollision! «${esc(buckets[i][0])}» und «${esc(w)}» haben beide den Hash <span class="mono">${fmtK(i,k2)}</span>. Die erste Kollision gab es nach ${firstColl} Wörtern, obwohl es ${1<<k2} Fächer hat.`;
+  }else if(!firstColl){m.className="msg ok";m.innerHTML=`✓ «${esc(w)}» landet in Fach <span class="mono">${fmtK(i,k2)}</span>. Noch keine Kollision.`}
+}
+function randWord(){const free=WORDS.filter(w=>!words2.includes(w));const L=free.length?free:WORDS;return L[Math.floor(Math.random()*L.length)]}
+$("add1").onclick=()=>add2(randWord());
+$("add10").onclick=async()=>{for(let j=0;j<10;j++)await add2(randWord())};
+$("reset2").onclick=reset2;$("bits2").onchange=reset2;
+$("addown").onclick=()=>{add2($("own").value);$("own").value=""};
+$("own").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("addown").click()}};
+reset2();
+
+/* 3 Geburtstags-Experiment */
+let stop3=false,runs3=[];
+function upd3(){const k=+$("bits3").value;$("bits3v").textContent=k;$("st3-n").textContent=fmt(2**k);$("st3-e").textContent=fmt(1.25*Math.sqrt(2**k))}
+$("bits3").oninput=()=>{upd3();runs3=[];$("runs3").innerHTML="";$("res3").innerHTML=""};upd3();
+const rnd=()=>"pw"+Math.random().toString(36).slice(2,9);
+$("go3").onclick=async()=>{
+  const k=+$("bits3").value,seen=new Map();let t=0,found=null;stop3=false;
+  $("go3").disabled=true;$("stop3").disabled=false;$("res3").innerHTML="";
+  while(!found&&!stop3){
+    const batch=Array.from({length:512},rnd);
+    const hs=await Promise.all(batch.map(sha));
+    for(let j=0;j<batch.length;j++){t++;const v=trunc(hs[j],k);const o=seen.get(v);if(o!==undefined&&o!==batch[j]){found=[o,batch[j],v];break}seen.set(v,batch[j])}
+    $("st3-t").textContent=fmt(t);
+  }
+  $("go3").disabled=false;$("stop3").disabled=true;
+  if(!found){$("res3").innerHTML=`<div class="msg info">Gestoppt nach ${fmt(t)} Versuchen.</div>`;return}
+  $("res3").innerHTML=`<div class="msg bad">✗ Kollision nach <b>${fmt(t)}</b> Versuchen gefunden:<br><span class="mono">${found[0]}</span> und <span class="mono">${found[1]}</span> haben beide den ${k}-Bit-Hash <span class="mono">${fmtK(found[2],k)}</span>.</div>`;
+  runs3.unshift(t);runs3=runs3.slice(0,6);const e=1.25*Math.sqrt(2**k),mx=Math.max(e,...runs3);
+  $("runs3").innerHTML=`<div class="lbl">Letzte Durchgänge (Strich = Erwartungswert)</div>`+runs3.map((r,i)=>`<div class="run"><span class="lbl">Lauf ${runs3.length-i}</span><div class="bar exp"><div style="width:${r/mx*100}%"></div><span style="position:absolute;top:-2px;bottom:-2px;left:${e/mx*100}%;width:2px;background:var(--text)"></span></div><span class="mono">${fmt(r)}</span></div>`).join("");
+};
+$("stop3").onclick=()=>stop3=true;
+
+/* 4 Angriff */
+let stop4=false;
+async function upd4(){const k=+$("bits4").value;$("bits4v").textContent=k;const v=trunc(await sha($("pw4").value),k);$("stored4").textContent=`${k}-Bit-Hash: ${fmtK(v,k)}`;$("exp4").textContent=`≈ ${fmt(2**k)}`;$("res4").innerHTML="";$("cnt4").textContent="";return v}
+$("bits4").oninput=upd4;$("pw4").oninput=upd4;upd4();
+$("go4").onclick=async()=>{
+  const pw=$("pw4").value;if(!pw){$("res4").innerHTML=`<div class="msg bad">Geben Sie zuerst ein Passwort ein.</div>`;return}
+  const k=+$("bits4").value,target=await upd4();let t=0,hit=null;stop4=false;
+  $("go4").disabled=true;$("stop4").disabled=false;
+  while(!hit&&!stop4){
+    const batch=Array.from({length:512},(_,j)=>"versuch"+(t+j));
+    const hs=await Promise.all(batch.map(sha));
+    for(let j=0;j<batch.length;j++){t++;if(batch[j]!==pw&&trunc(hs[j],k)===target){hit=batch[j];break}}
+    $("cnt4").textContent=`${fmt(t)} Versuche`;
+  }
+  $("go4").disabled=false;$("stop4").disabled=true;
+  if(!hit){$("res4").innerHTML=`<div class="msg info">Gestoppt nach ${fmt(t)} Versuchen.</div>`;return}
+  $("res4").innerHTML=`<div class="msg bad"><b>Gefunden nach ${fmt(t)} Versuchen:</b> <span class="mono">${hit}</span> hat denselben ${k}-Bit-Hash <span class="mono">${fmtK(target,k)}</span> wie «${esc(pw)}».<br>Login mit «<span class="mono">${hit}</span>» → <b>✓ Zugang gewährt</b>, obwohl es das falsche Passwort ist.</div><div class="msg info">Mit jedem zusätzlichen Bit verdoppelt sich der Aufwand. Bei den vollen 256 Bit von SHA-256 wären es etwa 10<sup>77</sup> Versuche, also praktisch unmöglich.</div>`;
+};
+$("stop4").onclick=()=>stop4=true;
+
+</script>
+</body>
+</html>

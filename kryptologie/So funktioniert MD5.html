@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+Einsatztyp: Lernmaterial Informatik, Zielgruppe Schüler:innen, Gerät gemischt, Deutsch (CH, kein ß).
+Inhalt: MD5 Schritt für Schritt für eine eigene Eingabe (max. 55 Bytes = ein Block): Überblick, Auffüllen (Byte-Raster), 16 Wörter (Little Endian), Startwerte und Konstanten, Simulator der 64 Schritte (Bitfunktion, Summe mod 2^32, Rotation, Verschieben), Schlussaddition und Ausgabe, Python-Kern, Unsicherheit, Merke.
+Funktionen: volle Interaktivität (Eingabe, Vor/Zurück, Regler, Abspielen, Schrittleiste), eigene MD5-Implementierung im Browser, keine Datenhaltung, Export nur Code kopieren.
+Design: «Technisch» (Polar Night, eckig, Google Sans Code für Labels), Variante «Hell» und Umschalter entfernt. Ansprache in Sie-Form.
+-->
+<html lang="de-CH" data-v="tech">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>So funktioniert MD5</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;--nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;--nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+  --r1:var(--nord8);--r2:var(--nord12);--r3:var(--nord15);--r4:var(--nord14);
+}
+html[data-v="tech"]{--bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--line:var(--nord3);--text:var(--nord6);--muted:var(--nord4);--accent:var(--nord8);--r:4px;--label-font:var(--font-mono)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.6;transition:background .3s,color .3s}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+header{border-bottom:4px solid;border-image:linear-gradient(90deg,var(--nord8) 0 25%,var(--nord12) 25% 50%,var(--nord15) 50% 75%,var(--nord14) 75%) 1}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:18px}
+h1{font-size:clamp(26px,4.4vw,36px);font-weight:700;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted)}
+.switch{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:14px;font-family:var(--label-font)}
+.switch button{border:0;background:transparent;padding:6px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--accent);color:var(--nord0);font-weight:600}
+section.sec{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--sc);border-radius:var(--r);padding:20px;margin:20px 0}
+h2{margin:0 0 4px;font-size:24px;font-weight:700;display:flex;align-items:center;gap:10px}
+h3{font-size:18px;font-weight:600;margin:16px 0 6px}
+.num{font-family:var(--font-mono);font-size:15px;background:var(--sc);color:var(--nord0);border-radius:999px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+p{max-width:72ch;margin:8px 0}
+.lbl{font-family:var(--label-font);font-size:13px;color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+code{font-family:var(--font-mono);font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+input[type=text]{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:calc(var(--r)/2);background:var(--surface-2)}
+input:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{padding:8px 14px;border-radius:calc(var(--r)/2);border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--nord0)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.err{color:#8f3a42;font-weight:600;font-size:15px;min-height:1.2em}
+html[data-v="tech"] .err{color:var(--nord11)}
+.hashout{font-family:var(--font-mono);font-size:clamp(15px,2.6vw,22px);font-weight:600;word-break:break-all;background:var(--nord0);color:var(--nord6);padding:12px 16px;border-radius:calc(var(--r)/2);margin-top:8px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.flow .f{border:2px solid var(--fc);background:color-mix(in srgb,var(--fc) 22%,transparent);border-radius:calc(var(--r)/1.5);padding:8px 12px;font-weight:600;font-size:15px;line-height:1.3}
+.flow .f small{display:block;font-weight:400;color:var(--muted);font-family:var(--font-mono);font-size:12px}
+.flow .ar{color:var(--muted);font-size:20px}
+.bytes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}
+.byte{border-radius:6px;padding:4px 2px;text-align:center;border:1px solid var(--line);background:var(--surface-2);line-height:1.2}
+.byte b{display:block;font-family:var(--font-mono);font-weight:600;font-size:14px}
+.byte span{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+.byte.msg{background:rgba(136,192,208,.35);border-color:var(--nord8)}
+.byte.one{background:rgba(235,203,139,.55);border-color:var(--nord13)}
+.byte.len{background:rgba(180,142,173,.35);border-color:var(--nord15)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.sw{display:inline-block;width:18px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+.words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+@media(max-width:620px){.words{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.word{background:var(--surface-2);border-radius:calc(var(--r)/3);padding:6px 8px;border:1px solid var(--line)}
+.word .lbl{display:block}
+.word b{font-family:var(--font-mono);font-weight:600}
+.word small{display:block;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.word.use{border:2px solid var(--sc2,var(--accent));background:color-mix(in srgb,var(--sc2,var(--accent)) 25%,transparent)}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:620px){.regs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.reg{border:2px solid var(--line);border-radius:calc(var(--r)/2);padding:6px 10px;background:var(--surface-2)}
+.reg .lbl{display:block}
+.reg b{font-family:var(--font-mono);font-size:17px;font-weight:600}
+.reg.new{border-color:var(--sc2);background:color-mix(in srgb,var(--sc2) 25%,transparent)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px;font-family:var(--label-font)}
+td.m{font-family:var(--font-mono)}
+.tw{overflow-x:auto}
+.strip{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;margin:12px 0}
+.strip button{height:22px;border:0;padding:0;border-radius:3px;cursor:pointer;background:var(--rc);opacity:.4}
+.strip button.done{opacity:.75}
+.strip button.cur{opacity:1;outline:2px solid var(--text);outline-offset:1px}
+.calc{border-left:6px solid var(--sc2);background:var(--surface-2);padding:12px 14px;margin:12px 0}
+.calc h4{margin:0 0 6px;font-size:16px;font-weight:600}
+.bits{font-family:var(--font-mono);font-size:14px;line-height:1.7;overflow-x:auto;white-space:pre}
+.bits .hl{background:rgba(235,203,139,.6);color:var(--nord0);border-radius:2px}
+.badge{font-family:var(--font-mono);font-weight:600;background:var(--sc2);color:var(--nord0);border-radius:999px;padding:1px 12px;font-size:15px}
+pre.code{position:relative;background:var(--nord0);color:var(--nord6);border:1px solid var(--nord3);border-radius:calc(var(--r)/2);padding:40px 16px 14px;margin:0;overflow-x:auto;font-family:var(--font-mono);font-size:.9em;line-height:1.5}
+pre.code .kw{color:var(--nord9);font-weight:600}.code .st{color:var(--nord14)}.code .nu{color:var(--nord15)}.code .co{color:var(--nord4);opacity:.7;font-style:italic}.code .fn{color:var(--nord8)}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid var(--nord3);background:var(--nord1);color:var(--nord6);cursor:pointer;font-family:var(--font)}
+.msg{border-left:6px solid var(--mc);background:var(--surface-2);padding:10px 14px;margin:12px 0}
+.msg.bad{--mc:var(--nord11)}.msg.info{--mc:var(--nord8)}.msg.warn{--mc:var(--nord13)}
+.merke{background:rgba(180,142,173,.15);border:2px solid var(--nord15);border-radius:var(--r);padding:18px 20px;margin:20px 0}
+.merke ul{margin:6px 0 0;padding-left:1.2em}
+footer{color:var(--muted);font-size:14px;padding:10px 16px 30px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>So funktioniert MD5</h1>
+      <p class="sub">Von der Eingabe zum 128-Bit-Hash, Schritt für Schritt nachgerechnet</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="sec" style="--sc:var(--nord10)">
+    <h2><span class="num">0</span>Ihre Eingabe</h2>
+    <label class="lbl" for="in">Text (höchstens 55 Bytes, damit alles in einen Block passt)</label>
+    <input type="text" id="in" value="HALLO" spellcheck="false">
+    <div class="err" id="err" role="alert"></div>
+    <div class="lbl">MD5-Hash</div>
+    <div class="hashout" id="out"></div>
+    <div class="flow" aria-label="Überblick">
+      <div class="f" style="--fc:var(--nord10)">Eingabe<small>beliebig lang</small></div><span class="ar">→</span>
+      <div class="f" style="--fc:var(--nord13)">Auffüllen<small>auf 512 Bit</small></div><span class="ar">→</span>
+      <div class="f" style="--fc:var(--nord8)">16 Wörter<small>je 32 Bit</small></div><span class="ar">→</span>
+      <div class="f" style="--fc:var(--nord12)">64 Schritte<small>4 Runden</small></div><span class="ar">→</span>
+      <div class="f" style="--fc:var(--nord14)">+ Startwerte<small>A B C D</small></div><span class="ar">→</span>
+      <div class="f" style="--fc:var(--nord15)">Hash<small>128 Bit</small></div>
+    </div>
+  </section>
+
+  <section class="sec" id="s1" style="--sc:var(--nord13)">
+    <h2><span class="num">1</span>Auffüllen auf 512 Bit</h2>
+    <p>MD5 verarbeitet die Nachricht in Blöcken von 512 Bit = 64 Bytes. Darum wird sie aufgefüllt: zuerst ein 1-Bit (das Byte <code>80</code>), dann Nullen, und in die letzten 8 Bytes kommt die ursprüngliche Länge in Bit.</p>
+    <div class="bytes" id="bytes"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:rgba(136,192,208,.6)"></span>Ihre Zeichen</span>
+      <span><span class="sw" style="background:rgba(235,203,139,.8)"></span>1-Bit (80)</span>
+      <span><span class="sw" style="background:var(--surface-2)"></span>Nullen</span>
+      <span><span class="sw" style="background:rgba(180,142,173,.6)"></span>Länge in Bit</span>
+    </div>
+  </section>
+
+  <section class="sec" id="s2" style="--sc:var(--nord8)">
+    <h2><span class="num">2</span>Zerlegen in 16 Wörter</h2>
+    <p>Die 64 Bytes werden in 16 Wörter zu je 4 Bytes (32 Bit) aufgeteilt, M[0] bis M[15]. MD5 liest dabei jedes Wort «von hinten» (Little Endian): Die Bytes <code>48 41 4c 4c</code> werden zum Wort <code>4c4c4148</code>.</p>
+    <div class="words" id="words"></div>
+  </section>
+
+  <section class="sec" id="s3" style="--sc:var(--nord14)">
+    <h2><span class="num">3</span>Startwerte und Konstanten</h2>
+    <p>MD5 arbeitet mit vier Speichern A, B, C und D, je 32 Bit. Sie starten immer mit denselben Werten:</p>
+    <div class="regs" id="init"></div>
+    <p>Dazu gibt es 64 Konstanten K[0] bis K[63]. Sie stammen aus der Sinusfunktion: K[i] = ganzzahliger Teil von |sin(i + 1)| · 2³². So sieht jeder, dass keine Hintertür versteckt ist.</p>
+    <h3>Die vier Runden</h3>
+    <div class="tw"><table>
+      <thead><tr><th>Runde</th><th>Schritte</th><th>Bitfunktion</th><th>Wort M[g]</th><th>Rotation um</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge" style="--sc2:var(--r1)">1</span></td><td>1–16</td><td class="m">(B AND C) OR (NOT B AND D)</td><td class="m">g = i</td><td class="m">7, 12, 17, 22</td></tr>
+        <tr><td><span class="badge" style="--sc2:var(--r2)">2</span></td><td>17–32</td><td class="m">(B AND D) OR (C AND NOT D)</td><td class="m">g = (5i + 1) mod 16</td><td class="m">5, 9, 14, 20</td></tr>
+        <tr><td><span class="badge" style="--sc2:var(--r3)">3</span></td><td>33–48</td><td class="m">B XOR C XOR D</td><td class="m">g = (3i + 5) mod 16</td><td class="m">4, 11, 16, 23</td></tr>
+        <tr><td><span class="badge" style="--sc2:var(--r4)">4</span></td><td>49–64</td><td class="m">C XOR (B OR NOT D)</td><td class="m">g = 7i mod 16</td><td class="m">6, 10, 15, 21</td></tr>
+      </tbody>
+    </table></div>
+    <p style="font-size:15px;color:var(--muted)">i zählt von 0 bis 63. Jede Runde verwendet alle 16 Wörter genau einmal, aber in anderer Reihenfolge.</p>
+  </section>
+
+  <section class="sec" id="s4" style="--sc:var(--nord12)">
+    <h2><span class="num">4</span>Die 64 Schritte</h2>
+    <p>In jedem Schritt wird ein Speicher neu berechnet und die vier Werte rücken eine Position weiter. Klicken Sie sich durch oder lassen Sie es abspielen.</p>
+    <div class="strip" id="strip" aria-label="Schrittleiste"></div>
+    <div class="row">
+      <button class="btn" id="first" aria-label="Erster Schritt">⏮</button>
+      <button class="btn" id="prev">← Zurück</button>
+      <button class="btn primary" id="next">Weiter →</button>
+      <button class="btn" id="play">▶ Abspielen</button>
+      <button class="btn" id="last" aria-label="Letzter Schritt">⏭</button>
+      <div style="flex:1;min-width:160px"><input type="range" id="slider" min="1" max="64" value="1" aria-label="Schritt"></div>
+    </div>
+    <div id="step"></div>
+  </section>
+
+  <section class="sec" id="s5" style="--sc:var(--nord15)">
+    <h2><span class="num">5</span>Schlussrechnung und Ausgabe</h2>
+    <p>Nach 64 Schritten werden die Startwerte dazuaddiert (mod 2³²). Danach wird jeder der vier Werte wieder in Bytes zerlegt, wieder «von hinten» (Little Endian), und alles hintereinandergeschrieben.</p>
+    <div class="tw"><table>
+      <thead><tr><th></th><th>Startwert</th><th>nach 64 Schritten</th><th>Summe mod 2³²</th><th>Bytes umgedreht</th></tr></thead>
+      <tbody id="final"></tbody>
+    </table></div>
+    <div class="lbl" style="margin-top:12px">Ergebnis: 4 × 32 Bit = 128 Bit = 32 Hex-Zeichen</div>
+    <div class="hashout" id="out2"></div>
+    <p style="font-size:15px;color:var(--muted)">Bei einer längeren Nachricht mit mehreren Blöcken wäre dieses Ergebnis der Startwert für den nächsten Block.</p>
+  </section>
+
+  <section class="sec" id="s6" style="--sc:var(--nord9)">
+    <h2><span class="num">6</span>Der Kern in Python</h2>
+    <p>So sehen die 64 Schritte als Programm aus. <code>&amp; 0xFFFFFFFF</code> entspricht mod 2³².</p>
+    <pre class="code" id="code"></pre>
+  </section>
+
+  <section class="sec" style="--sc:var(--nord11)">
+    <h2><span class="num">7</span>Warum ist MD5 unsicher?</h2>
+    <p>Die Mischung in den 64 Schritten ist nicht gründlich genug. 2004 zeigten Forschende um Xiaoyun Wang, wie man gezielt zwei verschiedene Nachrichten mit demselben MD5-Hash baut. Heute schafft ein Laptop das in Sekunden.</p>
+    <div class="msg bad">✗ Nicht verwenden für Passwörter, digitale Signaturen oder Zertifikate.</div>
+    <div class="msg info">✓ Noch brauchbar als Prüfsumme gegen zufällige Fehler, z. B. um zu prüfen, ob ein Download vollständig angekommen ist.</div>
+  </section>
+
+  <div class="merke">
+    <b style="font-size:19px">★ Merke</b>
+    <ul>
+      <li>MD5 füllt die Nachricht auf Blöcke von 512 Bit auf und zerlegt jeden Block in 16 Wörter.</li>
+      <li>Vier Speicher A, B, C, D werden in 64 Schritten mit Bitfunktionen, Konstanten und Rotationen gemischt.</li>
+      <li>Alle Additionen sind mod 2³²: Was über 32 Bit hinausgeht, fällt weg.</li>
+      <li>Das Ergebnis hat immer 128 Bit. MD5 gilt heute als unsicher, weil man Kollisionen leicht erzeugen kann.</li>
+    </ul>
+  </div>
+</main>
+<footer>MD5 nach RFC 1321, hier im Browser selbst nachgerechnet.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const h8=n=>(n>>>0).toString(16).padStart(8,"0");
+const h2=n=>n.toString(16).padStart(2,"0");
+const bin=n=>(n>>>0).toString(2).padStart(32,"0");
+const grp=s=>s.replace(/(.{8})(?=.)/g,"$1 ");
+function hlBits(b,f,t){let o="";for(let i=0;i<32;i++){if(i&&i%8===0)o+=" ";const ch=b[i];o+=(i>=f&&i<t)?`<span class="hl">${ch}</span>`:ch}return o}
+const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+const K=Array.from({length:64},(_,i)=>Math.floor(Math.abs(Math.sin(i+1))*2**32)>>>0);
+const INIT=[0x67452301,0xefcdab89,0x98badcfe,0x10325476];
+const RC=["--r1","--r2","--r3","--r4"];
+const FTXT=["(B AND C) OR (NOT B AND D)","(B AND D) OR (C AND NOT D)","B XOR C XOR D","C XOR (B OR NOT D)"];
+const GTXT=i=>[`g = i = ${i}`,`g = (5·${i} + 1) mod 16 = ${(5*i+1)%16}`,`g = (3·${i} + 5) mod 16 = ${(3*i+5)%16}`,`g = 7·${i} mod 16 = ${(7*i)%16}`][i>>4];
+const rotl=(x,s)=>((x<<s)|(x>>>(32-s)))>>>0;
+
+function md5Trace(text){
+  const msg=[...new TextEncoder().encode(text)];const bitLen=msg.length*8;
+  const bytes=msg.slice();bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+  for(let i=0;i<8;i++)bytes.push(i<4?(bitLen>>>(8*i))&255:Math.floor(bitLen/2**(8*i))&255);
+  let st=INIT.slice();const blocks=[];
+  for(let o=0;o<bytes.length;o+=64){
+    const M=Array.from({length:16},(_,j)=>(bytes[o+4*j]|(bytes[o+4*j+1]<<8)|(bytes[o+4*j+2]<<16)|(bytes[o+4*j+3]<<24))>>>0);
+    let [a,b,c,d]=st;const steps=[];
+    for(let i=0;i<64;i++){
+      const r=i>>4;let F,g;
+      if(r===0){F=(b&c)|(~b&d);g=i}else if(r===1){F=(d&b)|(~d&c);g=(5*i+1)%16}else if(r===2){F=b^c^d;g=(3*i+5)%16}else{F=c^(b|~d);g=(7*i)%16}
+      F>>>=0;const sum=(a+F+K[i]+M[g])>>>0,rot=rotl(sum,S[i]),nb=(b+rot)>>>0;
+      steps.push({i,r,g,F,sum,rot,before:[a,b,c,d],after:[d,nb,b,c]});
+      a=d;d=c;c=b;b=nb;
+    }
+    const end=[a,b,c,d],res=st.map((v,k)=>(v+end[k])>>>0);
+    blocks.push({M,steps,start:st,end,res});st=res;
+  }
+  const le=v=>[0,1,2,3].map(k=>h2((v>>>(8*k))&255)).join("");
+  return{msg,bytes,blocks,hash:st.map(le).join(""),le};
+}
+
+let T,step=0,timer=null;
+function drawStatic(){
+  const msgLen=T.msg.length,B=T.blocks[0];
+  $("out").textContent=$("out2").textContent=T.hash;
+  $("bytes").innerHTML=T.bytes.slice(0,64).map((b,k)=>{
+    let cls="",lab="0";
+    if(k<msgLen){cls="msg";lab=b>=32&&b<127?esc(String.fromCharCode(b)):"·"}
+    else if(k===msgLen){cls="one";lab="1-Bit"}
+    else if(k>=56){cls="len";lab="Länge"}
+    return `<div class="byte ${cls}"><b>${h2(b)}</b><span>${lab}</span></div>`}).join("");
+  $("words").innerHTML=B.M.map((w,j)=>`<div class="word"><span class="lbl">M[${j}]</span><b>${h8(w)}</b><small>${T.bytes.slice(4*j,4*j+4).map(h2).join(" ")}</small></div>`).join("");
+  $("init").innerHTML="ABCD".split("").map((n,k)=>`<div class="reg"><span class="lbl">${n}</span><b>${h8(INIT[k])}</b></div>`).join("");
+  $("final").innerHTML="ABCD".split("").map((n,k)=>`<tr><td><b>${n}</b></td><td class="m">${h8(B.start[k])}</td><td class="m">${h8(B.end[k])}</td><td class="m">${h8(B.res[k])}</td><td class="m"><b>${T.le(B.res[k])}</b></td></tr>`).join("");
+  $("strip").innerHTML=B.steps.map((s,i)=>`<button style="--rc:var(${RC[s.r]})" data-i="${i}" aria-label="Schritt ${i+1}"></button>`).join("");
+  $("strip").querySelectorAll("button").forEach(b=>b.onclick=()=>{stopPlay();step=+b.dataset.i;drawStep()});
+}
+function drawStep(){
+  const s=T.blocks[0].steps[step],c=`var(${RC[s.r]})`,[a,b,cc,d]=s.before,sh=S[step];
+  $("strip").querySelectorAll("button").forEach((x,i)=>x.className=i===step?"cur":i<step?"done":"");
+  $("slider").value=step+1;$("prev").disabled=$("first").disabled=step===0;$("next").disabled=$("last").disabled=step===63;
+  const sb=bin(s.sum),rb=bin(s.rot);
+  const sumHL=hlBits(sb,0,sh),rotHL=hlBits(rb,32-sh,32);
+  $("step").innerHTML=`<div style="--sc2:${c}">
+    <h3 style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">Schritt ${step+1} von 64 <span class="badge">Runde ${s.r+1}</span></h3>
+    <div class="lbl">Speicher vorher</div>
+    <div class="regs">${"ABCD".split("").map((n,k)=>`<div class="reg"><span class="lbl">${n}</span><b>${h8(s.before[k])}</b></div>`).join("")}</div>
+    <div class="calc"><h4>① Bitfunktion F = ${FTXT[s.r]}</h4>
+      <div class="bits">B = ${grp(bin(b))}\nC = ${grp(bin(cc))}\nD = ${grp(bin(d))}\nF = ${grp(bin(s.F))}   = ${h8(s.F)}</div></div>
+    <div class="calc"><h4>② Summe = A + F + K[${step}] + M[${s.g}]  (mod 2³²)</h4>
+      <div class="lbl">${GTXT(step)}</div>
+      <div class="bits">  ${h8(a)}   A
++ ${h8(s.F)}   F
++ ${h8(K[step])}   K[${step}]
++ ${h8(T.blocks[0].M[s.g])}   M[${s.g}]
+= ${h8(s.sum)}   (Überlauf über 32 Bit fällt weg)</div></div>
+    <div class="calc"><h4>③ Bits um ${sh} Stellen nach links rotieren</h4>
+      <div class="bits">vorher  ${sumHL}\nnachher ${rotHL}   = ${h8(s.rot)}</div>
+      <div class="lbl">Die markierten Bits fallen links heraus und kommen rechts wieder hinein.</div></div>
+    <div class="calc"><h4>④ Neues B = B + rotiert  (mod 2³²)</h4>
+      <div class="bits">${h8(b)} + ${h8(s.rot)} = ${h8(s.after[1])}</div></div>
+    <div class="calc"><h4>⑤ Weiterrücken</h4>
+      <div class="lbl">A ← altes D · B ← neues B · C ← altes B · D ← altes C</div>
+      <div class="regs">${"ABCD".split("").map((n,k)=>`<div class="reg ${k===1?"new":""}"><span class="lbl">${n}</span><b>${h8(s.after[k])}</b></div>`).join("")}</div></div>
+  </div>`;
+}
+function stopPlay(){if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Abspielen"}}
+$("play").onclick=()=>{if(timer){stopPlay();return}if(step===63)step=0;$("play").textContent="⏸ Pause";drawStep();timer=setInterval(()=>{if(step>=63){stopPlay();return}step++;drawStep()},900)};
+$("next").onclick=()=>{stopPlay();step=Math.min(63,step+1);drawStep()};
+$("prev").onclick=()=>{stopPlay();step=Math.max(0,step-1);drawStep()};
+$("first").onclick=()=>{stopPlay();step=0;drawStep()};
+$("last").onclick=()=>{stopPlay();step=63;drawStep()};
+$("slider").oninput=e=>{stopPlay();step=+e.target.value-1;drawStep()};
+
+function update(){
+  const v=$("in").value,n=new TextEncoder().encode(v).length;
+  if(n>55){$("err").textContent=`Zu lang: ${n} Bytes. Für diese Darstellung höchstens 55 Bytes (Umlaute zählen doppelt).`;return}
+  $("err").textContent="";T=md5Trace(v);drawStatic();drawStep();
+}
+$("in").oninput=()=>{stopPlay();update()};
+
+const SRC=`# Die 64 Schritte für einen Block (M = 16 Wörter)
+a, b, c, d = A0, B0, C0, D0
+for i in range(64):
+    if i < 16:
+        f = (b & c) | (~b & d)
+        g = i
+    elif i < 32:
+        f = (b & d) | (c & ~d)
+        g = (5 * i + 1) % 16
+    elif i < 48:
+        f = b ^ c ^ d
+        g = (3 * i + 5) % 16
+    else:
+        f = c ^ (b | ~d)
+        g = (7 * i) % 16
+    summe = (a + f + K[i] + M[g]) & 0xFFFFFFFF
+    a, d, c = d, c, b
+    b = (b + links_rotieren(summe, S[i])) & 0xFFFFFFFF`;
+function hl(src){return esc(src).replace(/(#.*$)|("[^"\n]*")|\b(def|return|for|in|if|elif|else|while)\b|\b(0x[0-9A-F]+|\d+)\b|\b([a-z_]+)(?=\()/gm,(m,co,st,kw,nu,fn)=>co?`<span class="co">${co}</span>`:st?`<span class="st">${st}</span>`:kw?`<span class="kw">${kw}</span>`:nu?`<span class="nu">${nu}</span>`:`<span class="fn">${fn}</span>`)}
+$("code").innerHTML=`<button class="copy" type="button">Kopieren</button><code style="background:none;padding:0;font-size:1em">${hl(SRC)}</code>`;
+$("code").querySelector(".copy").onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(SRC);b.textContent="✓ Kopiert"}catch(x){const r=document.createRange();r.selectNodeContents($("code").querySelector("code"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Markiert"}setTimeout(()=>b.textContent="Kopieren",1500)};
+
+update();
+</script>
+</body>
+</html>

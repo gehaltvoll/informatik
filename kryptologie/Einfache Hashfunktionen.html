@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+Einsatztyp: Lernmaterial Informatik, Zielgruppe Schüler:innen, Gerät gemischt, Deutsch (CH, kein ß).
+Alle Texteingaben für Hashes in Grossbuchstaben (automatische Umwandlung). Inhalt: drei einfache Hashfunktionen (Modulo für Zahlen, Buchstabensumme, Polynom-Hash), je mit Erklärung, Python-Code (Syntaxhervorhebung, Kopierknopf) und Schritt-für-Schritt-Rechnung (Vor/Zurück); Vergleich zweier Eingaben mit Kollisionsanzeige; Übungen ohne Lösungen.
+Funktionen: volle Interaktivität, keine Datenhaltung, Export nur Code kopieren.
+Design: «Technisch» (Polar Night, eckig, Google Sans Code für Labels), Variante «Hell» und Umschalter entfernt. Ansprache in Sie-Form.
+-->
+<html lang="de-CH" data-v="tech">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einfache Hashfunktionen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;--nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;--nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+}
+html[data-v="tech"]{--bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--line:var(--nord3);--text:var(--nord6);--muted:var(--nord4);--accent:var(--nord8);--r:4px;--label-font:var(--font-mono)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:17px;line-height:1.6;transition:background .3s,color .3s}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+header{border-bottom:4px solid;border-image:linear-gradient(90deg,var(--nord8) 0 20%,var(--nord12) 20% 40%,var(--nord15) 40% 60%,var(--nord13) 60% 80%,var(--nord14) 80%) 1}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:22px;padding-bottom:18px}
+h1{font-size:clamp(26px,4.4vw,36px);font-weight:700;margin:0;line-height:1.2}
+.sub{margin:4px 0 0;color:var(--muted)}
+.switch{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;font-size:14px;font-family:var(--label-font)}
+.switch button{border:0;background:transparent;padding:6px 14px;cursor:pointer}
+.switch button[aria-pressed="true"]{background:var(--accent);color:var(--nord0);font-weight:600}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+nav.toc a{font-size:14px;font-family:var(--label-font);text-decoration:none;color:var(--nord0);background:var(--sc);border-radius:999px;padding:3px 12px;font-weight:600}
+section.sec{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--sc);border-radius:var(--r);padding:20px;margin:20px 0}
+h2{margin:0 0 4px;font-size:24px;font-weight:700;display:flex;align-items:center;gap:10px}
+h3{font-size:18px;font-weight:600;margin:18px 0 6px}
+.num{font-family:var(--font-mono);font-size:15px;background:var(--sc);color:var(--nord0);border-radius:999px;min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center}
+p{max-width:70ch;margin:8px 0}
+.lbl{font-family:var(--label-font);font-size:13px;color:var(--muted)}
+code{font-family:var(--font-mono);font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.formula{font-family:var(--font-mono);font-size:18px;background:var(--surface-2);border-left:6px solid var(--sc);padding:10px 14px;margin:12px 0;border-radius:0;overflow-x:auto}
+input[type=text],select{padding:9px 12px;border:1px solid var(--line);border-radius:calc(var(--r)/2);background:var(--surface-2)}
+input[type=text]{width:100%}
+.s-in,#c-a,#c-b{text-transform:uppercase}
+input:focus,button:focus-visible,select:focus,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{padding:8px 14px;border-radius:calc(var(--r)/2);border:1px solid var(--line);background:var(--surface-2);cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--nord0)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.row>label{display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:780px){.cols{grid-template-columns:minmax(0,1fr)}}
+pre.code{position:relative;background:var(--nord0);color:var(--nord6);border:1px solid var(--nord3);border-radius:calc(var(--r)/2);padding:40px 16px 14px;margin:0;overflow-x:auto;font-family:var(--font-mono);font-size:.9em;line-height:1.5}
+pre.code .kw{color:var(--nord9);font-weight:600}.code .st{color:var(--nord14)}.code .nu{color:var(--nord15)}.code .co{color:var(--nord4);opacity:.7;font-style:italic}.code .fn{color:var(--nord8)}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 10px;border-radius:6px;border:1px solid var(--nord3);background:var(--nord1);color:var(--nord6);cursor:pointer;font-family:var(--font)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:13px;font-family:var(--label-font)}
+td.m{font-family:var(--font-mono)}
+tr.cur td{background:color-mix(in srgb,var(--sc) 35%,transparent)}
+tr.cur td:first-child{box-shadow:inset 4px 0 0 var(--sc)}
+tr.future{display:none}
+.result{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:18px}
+.badge{font-family:var(--font-mono);font-weight:600;background:var(--sc);color:var(--nord0);border-radius:999px;padding:2px 14px;font-size:20px}
+.stepinfo{font-family:var(--label-font);font-size:14px;color:var(--muted)}
+.buckets{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-top:12px}
+.bk{border:1px solid var(--line);border-radius:calc(var(--r)/3);background:var(--surface-2);padding:4px 6px;min-height:64px;font-size:13px}
+.bk .ix{font-family:var(--font-mono);font-size:11px;color:var(--muted);display:block}
+.bk .n{font-family:var(--font-mono);display:inline-block;margin-right:4px}
+.bk.used{background:rgba(163,190,140,.35);border-color:var(--nord14)}
+.bk.coll{background:rgba(191,97,106,.35);border:2px solid var(--nord11)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.sw{display:inline-block;width:18px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.msg{border-left:6px solid var(--mc);background:var(--surface-2);padding:10px 14px;margin:12px 0}
+.msg.bad{--mc:var(--nord11)}.msg.ok{--mc:var(--nord14)}.msg.info{--mc:var(--nord8)}.msg.warn{--mc:var(--nord13)}
+.cmp td.st{font-weight:600}
+details{border:1px solid var(--line);border-radius:calc(var(--r)/2);padding:10px 14px;margin:10px 0;background:var(--surface)}
+details summary{cursor:pointer;font-weight:600;color:var(--accent)}
+details[open] summary{margin-bottom:6px}
+.task{background:var(--surface-2);border-radius:calc(var(--r)/2);padding:12px 14px;margin:14px 0}
+.task b.t{display:block;margin-bottom:2px}
+.merke{background:rgba(180,142,173,.15);border:2px solid var(--nord15);border-radius:var(--r);padding:18px 20px;margin:20px 0}
+.merke ul{margin:6px 0 0;padding-left:1.2em}
+footer{color:var(--muted);font-size:14px;padding:10px 16px 30px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Einfache Hashfunktionen</h1>
+      <p class="sub">Drei Hashfunktionen zum Nachrechnen, von ganz einfach bis brauchbar</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p>Eine Hashfunktion macht aus einer Eingabe eine Zahl aus einem festen Bereich, den <b>Hashwert</b>. Hier lernen Sie drei einfache Beispiele kennen. Bei jedem können Sie die Rechnung Schritt für Schritt verfolgen.</p>
+  <nav class="toc" aria-label="Inhalt">
+    <a href="#s1" style="--sc:var(--nord8)">1 Modulo</a>
+    <a href="#s2" style="--sc:var(--nord12)">2 Buchstabensumme</a>
+    <a href="#s3" style="--sc:var(--nord15)">3 Polynom-Hash</a>
+    <a href="#s4" style="--sc:var(--nord13)">4 Vergleich</a>
+    <a href="#s5" style="--sc:var(--nord14)">5 Übungen</a>
+  </nav>
+
+  <!-- 1 Modulo -->
+  <section class="sec" id="s1" style="--sc:var(--nord8)">
+    <h2><span class="num">1</span>Modulo: Hash für Zahlen</h2>
+    <p>Die einfachste Hashfunktion für Zahlen: Man teilt durch <i>m</i> und nimmt den Rest. Das Ergebnis liegt immer zwischen 0 und <i>m</i> − 1. So kann man Zahlen auf <i>m</i> Fächer verteilen.</p>
+    <div class="formula">h(k) = k mod m</div>
+    <div class="cols">
+      <div>
+        <div class="row">
+          <label style="flex:1;min-width:200px"><span class="lbl">Zahlen (mit Komma getrennt)</span><input type="text" id="m-in" value="10, 20, 30, 40, 55, 65, 123, 2026"></label>
+          <label><span class="lbl">m</span><br><select id="m-m"><option>10</option><option>11</option><option>13</option><option>16</option></select></label>
+        </div>
+        <div class="lbl" id="m-err" style="color:var(--nord11);min-height:1em"></div>
+        <table style="margin-top:6px"><thead><tr><th>k</th><th>Rechnung</th><th>h(k)</th></tr></thead><tbody id="m-tab"></tbody></table>
+      </div>
+      <div>
+        <pre class="code" data-code="mod"></pre>
+      </div>
+    </div>
+    <div class="buckets" id="m-bk"></div>
+    <div class="legend"><span><span class="sw" style="background:rgba(163,190,140,.6)"></span>eine Zahl im Fach</span><span><span class="sw" style="background:rgba(191,97,106,.6)"></span>✗ Kollision</span></div>
+    <div class="msg info" id="m-msg"></div>
+  </section>
+
+  <!-- 2 Summe -->
+  <section class="sec" id="s2" style="--sc:var(--nord12)">
+    <h2><span class="num">2</span>Buchstabensumme: Hash für Text</h2>
+    <p>Jedes Zeichen hat im Computer eine Nummer, den Zeichencode (z. B. <code>A</code> = 65, <code>B</code> = 66 … <code>Z</code> = 90). Alle Eingaben werden in Grossbuchstaben umgewandelt. Diese Hashfunktion zählt alle Codes zusammen und nimmt am Schluss den Rest bei der Division durch <i>m</i>.</p>
+    <div class="formula">h(text) = (code₁ + code₂ + … + codeₙ) mod m</div>
+    <div class="cols">
+      <div class="stepper" id="st-sum">
+        <div class="row">
+          <label style="flex:1;min-width:160px"><span class="lbl">Text</span><input type="text" class="s-in" value="LAGER"></label>
+          <label><span class="lbl">m</span><br><select class="s-m"><option>10</option><option selected>100</option><option>1000</option></select></label>
+        </div>
+        <table style="margin-top:10px"><thead><tr><th>Zeichen</th><th>Code</th><th>Rechnung</th></tr></thead><tbody class="s-tab"></tbody></table>
+        <div class="row" style="margin-top:10px;align-items:center">
+          <button class="btn s-prev">← Zurück</button><button class="btn primary s-next">Weiter →</button><button class="btn s-all">Alle</button>
+          <span class="stepinfo s-info"></span>
+        </div>
+        <div class="result s-res"></div>
+      </div>
+      <div>
+        <pre class="code" data-code="sum"></pre>
+        <div class="msg warn"><b>Schwäche:</b> Die Reihenfolge der Buchstaben spielt keine Rolle. «LAGER» und «REGAL» bestehen aus denselben Buchstaben und haben darum denselben Hash.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 Polynom -->
+  <section class="sec" id="s3" style="--sc:var(--nord15)">
+    <h2><span class="num">3</span>Polynom-Hash: die Reihenfolge zählt</h2>
+    <p>Der Trick: Bevor das nächste Zeichen dazukommt, wird der bisherige Wert mit einer Zahl (hier 31) multipliziert. Dadurch hat jedes Zeichen je nach Position ein anderes Gewicht. Nach jedem Schritt wird mod <i>m</i> gerechnet, damit die Zahl klein bleibt.</p>
+    <div class="formula">h = (h · 31 + code) mod m &nbsp;&nbsp;<span class="lbl">für jedes Zeichen, Start mit h = 0</span></div>
+    <div class="cols">
+      <div class="stepper" id="st-poly">
+        <div class="row">
+          <label style="flex:1;min-width:160px"><span class="lbl">Text</span><input type="text" class="s-in" value="LAGER"></label>
+          <label><span class="lbl">m</span><br><select class="s-m"><option>10</option><option>100</option><option selected>1000</option></select></label>
+        </div>
+        <table style="margin-top:10px"><thead><tr><th>Zeichen</th><th>Code</th><th>Rechnung</th></tr></thead><tbody class="s-tab"></tbody></table>
+        <div class="row" style="margin-top:10px;align-items:center">
+          <button class="btn s-prev">← Zurück</button><button class="btn primary s-next">Weiter →</button><button class="btn s-all">Alle</button>
+          <span class="stepinfo s-info"></span>
+        </div>
+        <div class="result s-res"></div>
+      </div>
+      <div>
+        <pre class="code" data-code="poly"></pre>
+        <div class="msg ok"><b>Besser:</b> «LAGER» und «REGAL» bekommen jetzt verschiedene Hashes. Viele echte Programme (z. B. Java für Strings) verwenden genau diese Idee.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 Vergleich -->
+  <section class="sec" id="s4" style="--sc:var(--nord13)">
+    <h2><span class="num">4</span>Vergleich: Wer erzeugt Kollisionen?</h2>
+    <p>Geben Sie zwei Texte ein. Die Tabelle zeigt, ob die beiden Hashfunktionen für Text denselben Wert liefern. Gleicher Hash bei verschiedenen Eingaben heisst <b>Kollision</b>.</p>
+    <div class="row">
+      <label style="flex:1;min-width:160px"><span class="lbl">Text A</span><input type="text" id="c-a" value="LAGER"></label>
+      <label style="flex:1;min-width:160px"><span class="lbl">Text B</span><input type="text" id="c-b" value="REGAL"></label>
+      <label><span class="lbl">m</span><br><select id="c-m"><option>10</option><option>100</option><option selected>1000</option></select></label>
+    </div>
+    <div class="row" style="margin-top:10px;align-items:center"><span class="lbl">Beispiele:</span>
+      <button class="btn" data-a="LAGER" data-b="REGAL">LAGER / REGAL</button>
+      <button class="btn" data-a="NEFFE" data-b="EFFEN">NEFFE / EFFEN</button>
+      <button class="btn" data-a="AD" data-b="BC">AD / BC</button>
+      <button class="btn" data-a="KATZE" data-b="HUND">KATZE / HUND</button>
+    </div>
+    <table class="cmp" style="margin-top:12px"><thead><tr><th>Hashfunktion</th><th>h(A)</th><th>h(B)</th><th>Ergebnis</th></tr></thead><tbody id="c-tab"></tbody></table>
+    <p style="font-size:15px;color:var(--muted)">Tipp: Bei kleinem <i>m</i> (z. B. 10) gibt es nur 10 mögliche Werte. Dann kollidieren auch beim Polynom-Hash viele Wörter.</p>
+  </section>
+
+  <!-- 5 Übungen -->
+  <section class="sec" id="s5" style="--sc:var(--nord14)">
+    <h2><span class="num">5</span>Übungen</h2>
+    <p>Lösen Sie die Aufgaben selbst. Zeichencodes: <code>A</code> = 65, <code>B</code> = 66, <code>C</code> = 67, <code>D</code> = 68.</p>
+    <div class="task"><b class="t">Aufgabe 1</b>Berechnen Sie h(k) = k mod 10 für k = 47, 123 und 2026. Was fällt Ihnen auf?</div>
+    <div class="task"><b class="t">Aufgabe 2</b>Berechnen Sie die Buchstabensumme von «AB» mit m = 100.</div>
+    <div class="task"><b class="t">Aufgabe 3</b>Finden Sie zwei weitere Texte mit derselben Buchstabensumme wie «ABC».</div>
+    <div class="task"><b class="t">Aufgabe 4</b>Berechnen Sie den Polynom-Hash von «AB» mit m = 1000.</div>
+    <div class="task"><b class="t">Aufgabe 5</b>Warum ist die Buchstabensumme für Passwörter ungeeignet?</div>
+  </section>
+
+  <div class="merke">
+    <b style="font-size:19px">★ Merke</b>
+    <ul>
+      <li>Eine Hashfunktion bildet Eingaben auf einen festen Bereich von Werten ab, hier 0 bis m − 1.</li>
+      <li>Modulo verteilt Zahlen auf Fächer. Eine Primzahl als m verteilt meist besser.</li>
+      <li>Die Buchstabensumme ignoriert die Reihenfolge und erzeugt darum viele Kollisionen.</li>
+      <li>Der Polynom-Hash gewichtet jede Position anders. Für Passwörter braucht es aber kryptografische Hashfunktionen wie SHA-256.</li>
+    </ul>
+  </div>
+</main>
+<footer>Alle Texteingaben werden automatisch in Grossbuchstaben umgewandelt. Zeichencodes nach ASCII bzw. Unicode.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const chars=s=>[...s];
+function upper(inp){const p=inp.selectionStart,u=inp.value.toUpperCase();if(u!==inp.value){inp.value=u;try{inp.setSelectionRange(p,p)}catch(e){}}}
+const code=c=>c.codePointAt(0);
+const showC=c=>c===" "?"␣":c;
+
+/* Python-Code mit Hervorhebung */
+const CODE={
+mod:`# Hash für Zahlen: Rest bei Division durch m
+def modulo_hash(k, m):
+    return k % m
+
+print(modulo_hash(2026, 10))   # 6`,
+sum:`# Alle Zeichencodes addieren, dann mod m
+def summen_hash(text, m):
+    summe = 0
+    for zeichen in text:
+        summe = summe + ord(zeichen)
+    return summe % m
+
+print(summen_hash("LAGER", 100))   # 63`,
+poly:`# Jede Position anders gewichten
+def polynom_hash(text, m):
+    h = 0
+    for zeichen in text:
+        h = (h * 31 + ord(zeichen)) % m
+    return h
+
+print(polynom_hash("LAGER", 1000))   # 463`
+};
+function hl(src){
+  return esc(src).replace(/(#.*$)|("[^"\n]*")|\b(def|return|for|in|if|else|while)\b|\b(\d+)\b|\b([a-z_]+)(?=\()/gm,(m,co,st,kw,nu,fn)=>
+    co?`<span class="co">${co}</span>`:st?`<span class="st">${st}</span>`:kw?`<span class="kw">${kw}</span>`:nu?`<span class="nu">${nu}</span>`:`<span class="fn">${fn}</span>`);
+}
+document.querySelectorAll("pre.code").forEach(pre=>{
+  const src=CODE[pre.dataset.code];
+  pre.innerHTML=`<button class="copy" type="button">Kopieren</button><code style="background:none;padding:0;font-size:1em">${hl(src)}</code>`;
+  const b=pre.querySelector(".copy");
+  b.onclick=async()=>{try{await navigator.clipboard.writeText(src);b.textContent="✓ Kopiert"}catch(e){const r=document.createRange();r.selectNodeContents(pre.querySelector("code"));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent="Markiert"}setTimeout(()=>b.textContent="Kopieren",1500)};
+});
+
+/* 1 Modulo */
+function drawMod(){
+  const m=+$("m-m").value,raw=$("m-in").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const bad=raw.filter(s=>!/^\d+$/.test(s));
+  $("m-err").textContent=bad.length?`Nur ganze Zahlen ≥ 0 eingeben (ignoriert: ${bad.join(", ")})`:"";
+  const nums=raw.filter(s=>/^\d+$/.test(s)).map(Number);
+  const bk=Array.from({length:m},()=>[]);
+  $("m-tab").innerHTML=nums.map(k=>{const r=k%m;bk[r].push(k);return `<tr><td class="m">${k}</td><td class="m">${k} : ${m} = ${Math.floor(k/m)} Rest ${r}</td><td class="m"><b>${r}</b></td></tr>`}).join("");
+  $("m-bk").innerHTML=bk.map((b,i)=>`<div class="bk ${b.length>1?"coll":b.length?"used":""}"><span class="ix">Fach ${i}${b.length>1?" ✗":""}</span>${b.map(n=>`<span class="n">${n}</span>`).join("")}</div>`).join("");
+  const coll=bk.filter(b=>b.length>1).length,used=bk.filter(b=>b.length).length;
+  $("m-msg").className="msg "+(coll?"bad":"ok");
+  $("m-msg").innerHTML=coll?`✗ ${coll} Fach/Fächer mit Kollision. ${nums.length} Zahlen verteilen sich auf ${used} von ${m} Fächern.${m===10?" Probieren Sie m = 11 aus.":""}`:`✓ Keine Kollision: ${nums.length} Zahlen in ${used} verschiedenen Fächern.`;
+}
+$("m-in").oninput=drawMod;$("m-m").onchange=drawMod;drawMod();
+
+/* Hashfunktionen mit Schritten */
+function sumSteps(t,m){let s=0;const rows=chars(t).map(c=>{const o=s;s+=code(c);return{c,code:code(c),calc:`${o} + ${code(c)} = ${s}`}});rows.push({c:"",code:"",calc:`${s} mod ${m} = ${s%m}`,fin:1});return{rows,h:s%m}}
+function polySteps(t,m){let h=0;const rows=chars(t).map(c=>{const o=h,raw=o*31+code(c);h=raw%m;return{c,code:code(c),calc:`(${o} · 31 + ${code(c)}) mod ${m} = ${raw} mod ${m} = ${h}`}});return{rows,h}}
+const sumHash=(t,m)=>sumSteps(t,m).h,polyHash=(t,m)=>polySteps(t,m).h;
+
+function stepper(id,fn,label){
+  const el=$(id),inp=el.querySelector(".s-in"),sel=el.querySelector(".s-m");let step=0,data;
+  function calc(){data=fn(inp.value,+sel.value);step=0;draw()}
+  function draw(){
+    const n=data.rows.length;
+    el.querySelector(".s-tab").innerHTML=n?data.rows.map((r,i)=>`<tr class="${i===step-1?"cur":""} ${i>=step?"future":""}"><td class="m">${r.fin?"Schluss":esc(showC(r.c))}</td><td class="m">${r.code}</td><td class="m">${r.calc}</td></tr>`).join(""):`<tr><td colspan="3">Geben Sie einen Text ein.</td></tr>`;
+    el.querySelector(".s-info").textContent=n?`Schritt ${step} von ${n}`:"";
+    el.querySelector(".s-prev").disabled=step===0;el.querySelector(".s-next").disabled=step>=n;
+    el.querySelector(".s-res").innerHTML=step>=n&&n?`${label}(«${esc(inp.value)}») = <span class="badge">${data.h}</span>`:n?`<span class="stepinfo">Klicken Sie auf «Weiter», um Zeichen für Zeichen zu rechnen.</span>`:"";
+  }
+  el.querySelector(".s-prev").onclick=()=>{step=Math.max(0,step-1);draw()};
+  el.querySelector(".s-next").onclick=()=>{step=Math.min(data.rows.length,step+1);draw()};
+  el.querySelector(".s-all").onclick=()=>{step=data.rows.length;draw()};
+  inp.oninput=()=>{upper(inp);calc()};sel.onchange=calc;calc();
+}
+stepper("st-sum",sumSteps,"h");
+stepper("st-poly",polySteps,"h");
+
+
+/* 4 Vergleich */
+function drawCmp(){
+  const a=$("c-a").value,b=$("c-b").value,m=+$("c-m").value;
+  $("c-tab").innerHTML=[["Buchstabensumme",sumHash],["Polynom-Hash",polyHash]].map(([n,f])=>{
+    const ha=f(a,m),hb=f(b,m);let r;
+    if(a===b)r=`<span>= gleiche Eingabe</span>`;
+    else if(ha===hb)r=`<span style="background:rgba(191,97,106,.45);color:var(--text);padding:2px 8px;border-radius:999px">✗ Kollision</span>`;
+    else r=`<span style="background:rgba(163,190,140,.5);color:var(--text);padding:2px 8px;border-radius:999px">✓ verschieden</span>`;
+    return `<tr><td>${n}</td><td class="m">${ha}</td><td class="m">${hb}</td><td class="st">${r}</td></tr>`}).join("");
+}
+["c-a","c-b"].forEach(i=>$(i).oninput=()=>{upper($(i));drawCmp()});$("c-m").onchange=drawCmp;
+document.querySelectorAll("#s4 [data-a]").forEach(b=>b.onclick=()=>{$("c-a").value=b.dataset.a;$("c-b").value=b.dataset.b;drawCmp()});
+drawCmp();
+
+</script>
+</body>
+</html>
