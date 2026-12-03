@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+  Einsatztyp: Lernmaterial Informatik · Zielgruppe: Schüler:innen nach den fünf Einstiegsaufgaben · Gerät: gemischt (iPad, Laptop)
+  Inhalt: 10 Aufgaben mit dem Fahrroboter DFRobot Maqueen Plus V2 in MakeCode (Erweiterung «maqueenPlusV2», deutsche Blockbeschriftungen der Erweiterung):
+    1 Startklar (Erweiterung, Motoren), 2 Hin und zurück (Sequenz), 3 Das Quadrat (Drehen, Zählschleife),
+    4 Abstandswarner (Ultraschall messen), 5 Hindernis-Stopp (Bedingung mit und), 6 Linienfolger,
+    7 Die Motte (Lichtsensor), 8 Die Arena (Sensoren mit oder), 9 Sanft einparken (Regelung), 10 Klatsch-Steuerung (Mikrofon, Zustand)
+    Fernsteuerung per Funk auf Wunsch entfernt
+  Bewusst weggelassen: Block für die Frontlichter (deutsche Übersetzung der Erweiterung vertauscht an/aus) und RGB-LEDs (Beschriftung je nach Version englisch)
+  Explorativ formuliert: Mission statt Auftrag, Erkundungsfragen statt Schritt-Anleitung (Vermuten, Ausprobieren, Messen, Begründen)
+  Pro Aufgabe: Material, Mission, Erkundungs-Checkliste, Testfälle, Tipp, Selbstcheck-Frage, Lösung und Zusatzaufgabe einblendbar
+  Datenhaltung: localStorage nur für abgehakte Schritte · Navigation #m1 … #m10, Link «← Übersicht Robotik»
+  Design: nur Variante «Technik», nur Dunkelmodus, du-Form; keine Vorbereitungs-Sektion (Wunsch: nur Aufgaben)
+-->
+<html lang="de-CH" style="color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueen Plus V2 – Zehn Aufgaben</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;
+  --nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;
+  --nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+  --bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--text:var(--nord6);--text-muted:var(--nord4);--accent:var(--nord8);--r:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 var(--font)}
+button,input{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+p{max-width:70ch}
+.homebar{background:#2E3440;border-bottom:1px solid #434C5E}
+.homebar-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.homebar a{display:inline-flex;align-items:center;gap:8px;background:#88C0D0;color:#2E3440;text-decoration:none;font:600 15px/1.2 "Google Sans Code",ui-monospace,Consolas,monospace;padding:8px 14px;border-radius:6px;border:2px solid #88C0D0}
+.homebar a:hover{background:#2E3440;color:#88C0D0}
+.homebar a:focus-visible{outline:3px solid #81A1C1;outline-offset:2px}
+.homebar span{color:#D8DEE9;font:400 14px/1.2 "Google Sans Code",ui-monospace,Consolas,monospace}
+header.top{border-bottom:1px solid var(--nord2);padding:22px 0 18px}
+.kicker{margin:0;font:400 .8rem var(--font-mono);color:var(--nord8);text-transform:uppercase;letter-spacing:.06em}
+h1{margin:2px 0 4px;font-size:2rem;font-weight:700;line-height:1.15}
+.lead{margin:0;max-width:66ch;color:var(--nord4)}
+main{padding:18px 0 40px}
+h2{font-size:1.6rem;font-weight:700;margin:0;line-height:1.2}
+h3{font-size:1.05rem;font-weight:600;margin:0 0 8px}
+.sec-t{font:600 .8rem var(--font-mono);color:var(--nord8);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px}
+
+/* Aufgabenwahl */
+.progress{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:400 .85rem var(--font-mono);color:var(--nord4)}
+.bar{flex:1;max-width:320px;height:8px;background:var(--nord2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--nord14);transition:width .3s}
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:0 0 20px}
+.nav button{background:var(--surface);border:1px solid var(--surface-2);border-radius:var(--r);padding:8px 12px;text-align:left;cursor:pointer;line-height:1.3;position:relative}
+.nav button:hover{border-color:var(--nord3)}
+.nav button[aria-current=true]{border-color:var(--nord8);background:var(--nord2);box-shadow:inset 0 -3px 0 var(--nord8)}
+.nav .no{display:block;font:600 .75rem var(--font-mono);color:var(--nord8)}
+.nav .nm{display:block;font-weight:600;font-size:.95rem}
+.nav .cp{display:block;font-size:.8rem;color:var(--nord4)}
+.nav .ok{position:absolute;top:7px;right:9px;font:600 .72rem var(--font-mono);color:var(--nord14);display:none}
+.nav button.done .ok{display:block}
+
+.task-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:6px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:var(--nord8);color:var(--nord0);font:600 .72rem var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.badge.time{background:var(--nord2);color:var(--nord4)}
+.goal{background:var(--surface);border:1px solid var(--surface-2);border-left:5px solid var(--nord13);border-radius:var(--r);padding:12px 16px;margin:12px 0 0}
+.goal p{margin:0}
+
+.work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--surface-2);border-radius:var(--r);padding:14px 16px}
+.panel-t{font:600 .75rem var(--font-mono);color:var(--nord4);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+
+/* Checkliste */
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:s}
+ol.steps li{counter-increment:s}
+ol.steps label{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:var(--r);background:var(--nord0);border:1px solid var(--nord2);cursor:pointer}
+ol.steps label:hover{border-color:var(--nord3)}
+ol.steps input{position:absolute;opacity:0;pointer-events:none}
+ol.steps .box{width:26px;height:26px;border-radius:5px;border:2px solid var(--nord3);display:grid;place-items:center;font:600 .78rem var(--font-mono);color:var(--nord8)}
+ol.steps .box::before{content:counter(s)}
+ol.steps input:checked + .box{background:var(--nord14);border-color:var(--nord14);color:var(--nord0)}
+ol.steps input:checked + .box::before{content:"✓"}
+ol.steps input:focus-visible + .box{outline:3px solid var(--accent);outline-offset:2px}
+ol.steps input:checked ~ .tx{color:var(--nord4)}
+.k{display:inline-block;padding:0 7px;border-radius:4px;font-weight:600;font-size:.88em;color:var(--nord0);background:var(--c);white-space:nowrap}
+.cat{display:inline-block;font-weight:600;color:var(--c);white-space:nowrap}
+.cat::before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:.05em}
+
+/* Testfälle */
+table.tests{width:100%;border-collapse:collapse;font-size:.93rem}
+table.tests th{font:600 .72rem var(--font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--nord4);text-align:left;padding:4px 8px;border-bottom:1px solid var(--nord3)}
+table.tests td{padding:6px 8px;border-bottom:1px solid var(--nord2);vertical-align:top}
+table.tests td:first-child{font-family:var(--font-mono);font-size:.88em;color:var(--nord13);white-space:nowrap}
+
+/* Blöcke (wie «Erste Programme») */
+.k-basic{--c:var(--nord9)}.k-input{--c:var(--nord15)}.k-loops{--c:var(--nord14)}.k-logic{--c:var(--nord8)}.k-var{--c:var(--nord12)}.k-math{--c:var(--nord7)}.k-mq{--c:var(--nord13)}.k-radio{--c:var(--nord11)}.k-music{--c:var(--nord10)}
+.blocks{background:var(--nord2);border-radius:var(--r);padding:16px;overflow-x:auto;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;background-image:radial-gradient(rgba(76,86,106,.6) 1px,transparent 1px);background-size:16px 16px}
+.ev,.cb{display:inline-block;color:var(--nord0);font:600 14px/1.3 var(--font);min-width:180px}
+.ev-head,.cb-row{background:var(--c);padding:7px 12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ev-head{border-radius:18px 18px 4px 0;padding-top:10px}
+.cb-row{border-radius:4px 4px 4px 0}
+.cb-body + .cb-row{border-radius:0 4px 4px 0}
+.ev-body,.cb-body{border-left:14px solid var(--c);padding:3px 0;min-height:18px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ev-foot,.cb-foot{background:var(--c);height:14px;border-radius:0 4px 4px 4px;width:70%}
+.cb-foot{height:10px}
+.st{background:var(--c);color:var(--nord0);padding:6px 12px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rep{background:var(--c);color:var(--nord0);border-radius:999px;padding:3px 10px;display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(46,52,64,.3)}
+.rep.bool{border-radius:0;border:0;padding:4px 16px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.slot{background:var(--nord6);color:var(--nord0);border-radius:999px;padding:0 9px;font-weight:400;min-width:24px;text-align:center;display:inline-flex;gap:4px;align-items:center}
+.slot.num{font-family:var(--font-mono)}
+.slot.dd{background:rgba(236,239,244,.5);border:1px solid rgba(46,52,64,.3);font-weight:600}
+.ledgrid{display:inline-grid;grid-template-columns:repeat(5,10px);gap:2px;padding:4px;background:var(--nord0);border-radius:4px}
+.ledgrid i{width:10px;height:10px;border-radius:2px;background:var(--nord3)}
+.ledgrid i.on{background:var(--nord11)}
+
+/* Neue Blöcke */
+ul.newb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.newb li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;font-size:.92rem}
+ul.newb .where{grid-column:2;color:var(--nord4);font-size:.85rem}
+@media (max-width:520px){ul.newb li{grid-template-columns:1fr}ul.newb .where{grid-column:1}}
+
+/* Aufklapper, Quiz, Knöpfe */
+.cbtn{background:var(--nord2);border:1px solid var(--nord3);border-radius:var(--r);padding:6px 14px;cursor:pointer;font-weight:600}
+.cbtn:hover{border-color:var(--nord8)}
+.cbtn.primary{background:var(--nord8);color:var(--nord0);border-color:var(--nord8)}
+.cbtn.small{font-size:.8rem;padding:3px 10px;font-weight:400}
+.reveal{margin-top:12px}
+.reveal[hidden]{display:none}
+details.tip{background:var(--nord0);border:1px solid var(--nord3);border-left:4px solid var(--nord13);border-radius:var(--r);padding:0 12px;margin-top:12px}
+details.tip>summary{cursor:pointer;padding:8px 0;font-weight:600;color:var(--nord13)}
+details.tip p{margin:0 0 10px}
+.quiz fieldset{border:0;margin:0;padding:0}
+.quiz legend{font-weight:600;margin-bottom:8px;padding:0}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;background:var(--nord0);border:1px solid var(--nord3);border-radius:var(--r);padding:8px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+.opt:hover:not(:disabled){border-color:var(--nord8)}
+.opt .m{font:600 .8rem var(--font-mono);color:var(--nord8);min-width:1.2em}
+.opt.right{border-color:var(--nord14);background:rgba(163,190,140,.15)}
+.opt.wrong{border-color:var(--nord11);background:rgba(191,97,106,.15)}
+.opt:disabled{cursor:default}
+.fb{margin:10px 0 0;padding:8px 12px;border-radius:var(--r);font-size:.93rem}
+.fb.ok{background:rgba(163,190,140,.15);border-left:4px solid var(--nord14)}
+.fb.no{background:rgba(191,97,106,.15);border-left:4px solid var(--nord11)}
+.fb b{font-family:var(--font-mono)}
+.extra{border-left:5px solid var(--nord15)}
+.extra .panel-t{color:var(--nord15)}
+.extra p{margin:0 0 10px}
+.sol-h{width:100%;margin:4px 0 -4px;font:600 .75rem var(--font-mono);color:var(--nord6);text-transform:uppercase;letter-spacing:.06em}
+.mat{margin:8px 0 0;font-size:.9rem;color:var(--nord4)}.mat b{color:var(--nord13);font:600 .75rem var(--font-mono);text-transform:uppercase;letter-spacing:.05em;margin-right:6px}
+.note{font-size:.88rem;color:var(--nord4);margin:10px 0 0}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+footer{padding:24px 0 40px;font-size:.85rem;color:var(--nord4)}
+footer p{max-width:none;margin:0 0 6px}
+@media (max-width:860px){.work{grid-template-columns:1fr}h1{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<nav class="homebar" aria-label="Navigation">
+  <div class="homebar-in"><a href="index.html">← Übersicht Robotik</a><span>Informatik · Robotik</span></div>
+</nav>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">micro:bit V2 // Fahrroboter Maqueen Plus V2</p>
+    <h1>Zehn Aufgaben mit dem Maqueen</h1>
+    <p class="lead">Jetzt bringst du deine Programme zum Fahren. Statt einer Anleitung bekommst du eine Mission und Fragen, die dich weiterbringen: Vermute, probiere aus, beobachte und verbessere. Hake ab, was du untersucht hast. Teste immer auf dem Boden, nie auf dem Tisch.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="progress"><span id="progTxt">0 von 10 Aufgaben erledigt</span><span class="bar" aria-hidden="true"><i id="progBar"></i></span><button class="cbtn small" id="reset" type="button">Häkchen zurücksetzen</button></div>
+  <nav class="nav" id="nav" aria-label="Aufgaben"></nav>
+  <section id="task" aria-live="polite"></section>
+</main>
+<footer class="wrap">
+  <p>Die Maqueen-Blöcke stammen aus der Erweiterung «Maqueen Plus V2» von DFRobot. Erscheinen sie bei dir englisch, heissen sie: <i>initialize via I2C until success</i> (initialisiere), <i>set … direction … speed</i> (steuere), <i>set … stop</i> (stop), <i>read line sensor … state</i> (status des liniensensors), <i>set ultrasonic sensor TRIG pin … read data unit:cm</i> (abstand in cm).</p>
+  <p>Blockbeschriftungen können je nach MakeCode-Version leicht abweichen. Die Blockfarben sind ans Nord-Farbschema angepasst. Grundlagen: <a href="Einführende Aufgaben.html">Fünf Aufgaben für den Einstieg</a>.</p>
+</footer>
+
+<script>
+/* ---------- Block-Bausteine ---------- */
+const E=(c,head,...body)=>`<div class="ev k-${c}"><div class="ev-head">${head}</div><div class="ev-body">${body.join('')}</div><div class="ev-foot"></div></div>`;
+const C=(c,branches)=>`<div class="cb k-${c}">${branches.map(br=>`<div class="cb-row">${br[0]}</div><div class="cb-body">${br[1].join('')}</div>`).join('')}<div class="cb-foot"></div></div>`;
+const S=(c,...p)=>`<div class="st k-${c}">${p.join(' ')}</div>`;
+const R=(c,...p)=>`<span class="rep k-${c}">${p.join(' ')}</span>`;
+const Bo=(c,...p)=>`<span class="rep bool k-${c}">${p.join(' ')}</span>`;
+const N=v=>`<span class="slot num">${v}</span>`;
+const D=v=>`<span class="slot dd">${v}<span aria-hidden="true">▾</span></span>`;
+const T=v=>`<span class="slot">"${v}"</span>`;
+const L=p=>`<span class="ledgrid" role="img" aria-label="LED-Muster">${p.replace(/\s/g,'').split('').map(ch=>`<i class="${ch==='#'?'on':''}"></i>`).join('')}</span>`;
+/* Inline-Kennzeichnung im Text */
+const K=(c,t)=>`<span class="k k-${c}">${t}</span>`;
+const CAT={basic:'Grundlagen',input:'Eingabe',loops:'Schleifen',logic:'Logik',var:'Variablen',math:'Mathematik',mq:'Maqueen Plus V2',radio:'Funk',music:'Musik'};
+const Ca=c=>`<span class="cat k-${c}">${CAT[c]}</span>`;
+
+/* Maqueen-Blöcke (deutsche Beschriftung der Erweiterung) */
+const MQ=(...p)=>S('mq',...p);
+const INIT=()=>MQ('initialisiere Maqueen Plus V2');
+const DRV=(w,d,v)=>MQ(`steuere ${D(w)} ${D(d)}, Geschwindigkeit ${N(v)}`);
+const STP=(w='beide Räder')=>MQ(`stop ${D(w)}`);
+const LINE=s=>R('mq',`status des liniensensors ${D(s)}`);
+const DIST=()=>R('mq',`abstand in cm (pins TRIG ${D('P13')} / ECHO ${D('P14')})`);
+const PZ=ms=>S('basic',`pausiere (ms) ${N(ms)}`);
+
+const TASKS=[
+{id:'m1',title:'Startklar',concept:'Erweiterung + Motoren',time:'ca. 15 Min.',mat:'Maqueen Plus V2, Batterien',
+ goal:'Bring den Maqueen zum Fahren und finde heraus, wie du ihn steuerst. Am Ende fährt er auf Knopfdruck los, hält von selbst wieder an und lässt sich jederzeit mit einer Notbremse stoppen.',
+ steps:[
+  `Füge die Erweiterung «Maqueen Plus V2» hinzu (Erweiterungen, Suche: <b>maqueen</b>). Schau dir die neue Kategorie ${Ca('mq')} an: Welche Blöcke gibt es, und was vermutest du, wozu sie dienen?`,
+  `Ein Block heisst ${K('mq','initialisiere Maqueen Plus V2')}. Wo im Programm gehört er wohl hin? Probiere es aus.`,
+  `Bring den Roboter mit Knopf A zum Fahren. Wie schaffst du es, dass er nach einer Sekunde von selbst anhält?`,
+  `Was passiert, wenn du A drückst und das Programm kein Anhalten enthält? Überlege dir eine Notbremse.`,
+  `Teste auf dem Boden: Was verändert sich, wenn du die Geschwindigkeit änderst? Welche Werte sind erlaubt, und ab welchem Wert bewegt er sich überhaupt?`],
+ tests:[['Einschalten','Roboter bleibt stehen'],['Knopf A','fährt 1 s geradeaus, hält an'],['B während der Fahrt','hält sofort an']],
+ newb:[[INIT(),'Maqueen','Stellt die Verbindung zum Roboter her. Immer zuerst, in «beim Start».'],[DRV('beide Räder','vorwärts',100),'Maqueen','Lässt die Räder drehen. Geschwindigkeit von 0 bis 255.'],[STP(),'Maqueen','Hält die Räder an.']],
+ tip:'Der Simulator kann den Fahrroboter nicht darstellen, du testest direkt mit dem Maqueen. Fährt nichts: Ist der Schalter am Roboter eingeschaltet, sind die Batterien voll und steckt der micro:bit mit den LEDs nach vorne im Steckplatz? Erscheinen die Maqueen-Blöcke englisch, findest du unten auf der Seite die Übersetzung.',
+ quiz:{q:'Warum steht «initialisiere Maqueen Plus V2» in «beim Start»?',o:['Damit der Roboter beim Start losfährt','Weil die Verbindung zum Roboter einmal am Anfang hergestellt werden muss','Weil die Knöpfe sonst nicht funktionieren','Damit die Batterien geschont werden'],a:1,
+  why:'Der micro:bit steuert die Motoren nicht direkt, sondern über den Chip im Maqueen. Die <b>Verbindung</b> dazu wird einmal am Anfang hergestellt, danach verstehen sich die beiden.'},
+ sol:[E('basic','beim Start',INIT()),E('input',`wenn Knopf ${D('A')} gedrückt`,DRV('beide Räder','vorwärts',100),PZ(1000),STP()),E('input',`wenn Knopf ${D('B')} gedrückt`,STP())],
+ extra:{t:'Wie weit fährt der Maqueen in einer Sekunde? Miss die Strecke mit einem Massband bei den Geschwindigkeiten 50, 100 und 200. Ist die doppelte Geschwindigkeit auch die doppelte Strecke?',
+  sol:[E('input',`wenn Knopf ${D('A')} gedrückt`,DRV('beide Räder','vorwärts',200),PZ(1000),STP())]}},
+
+{id:'m2',title:'Hin und zurück',concept:'Sequenz',time:'ca. 15 Min.',mat:'Klebband als Startlinie',
+ goal:'Kann der Maqueen eine Strecke fahren und genau dorthin zurückkehren, wo er gestartet ist? Finde es heraus und erkläre, was du beobachtest.',
+ steps:[
+  `Klebe eine Startlinie auf den Boden. Programmiere den Maqueen so, dass er ein Stück wegfährt, kurz wartet und zurückkommt.`,
+  `Bevor du testest: Schreib eine Vermutung auf. Wie viele Zentimeter neben der Startlinie wird er landen?`,
+  `Teste dreimal und miss jedes Mal die Abweichung. Ist sie immer gleich?`,
+  `Verändere eine Sache: Geschwindigkeit, Fahrzeit oder Untergrund. Wird die Abweichung grösser oder kleiner?`,
+  `Der micro:bit soll anzeigen, in welche Richtung der Roboter gerade fährt. Welcher Block aus ${Ca('basic')} könnte helfen?`,
+  `Formuliere in einem Satz, warum ein Roboter, der «blind» fährt, nie ganz genau zurückkommt.`],
+ tests:[['Knopf A','Pfeil nach oben, fährt 2 s vorwärts'],['danach','Pause, Pfeil nach unten, fährt zurück'],['Ende','steht ungefähr wieder auf der Startlinie']],
+ newb:[[DRV('beide Räder','rückwärts',100),'Maqueen','Gleicher Block, im zweiten Auswahlmenü «rückwärts».'],[S('basic',`zeige Pfeil ${D('↑ Norden')}`),'Grundlagen','Zeigt einen Pfeil in eine von acht Richtungen.']],
+ tip:'«zeige Pfeil» findest du in Grundlagen unter «… mehr». Dass der Roboter nicht ganz genau zurückkommt, ist normal: Die Räder rutschen beim Anfahren und Bremsen etwas, und die zwei Motoren sind nie exakt gleich stark.',
+ quiz:{q:'Der Maqueen fährt 2 s vorwärts und dann 2 s rückwärts, beide Male mit Geschwindigkeit 100. Wo steht er am Ende?',o:['Genau auf der Startlinie, ein Roboter ist immer exakt','Ungefähr auf der Startlinie, kleine Abweichungen sind normal','Doppelt so weit vorne','Das kann man nicht sagen'],a:1,
+  why:'Im Programm ist alles symmetrisch. Die echte Welt ist es nicht: Schlupf, Reibung und Motorunterschiede führen zu kleinen <b>Abweichungen</b>. Deshalb brauchen echte Roboter Sensoren.'},
+ sol:[E('basic','beim Start',INIT()),E('input',`wenn Knopf ${D('A')} gedrückt`,S('basic',`zeige Pfeil ${D('↑ Norden')}`),DRV('beide Räder','vorwärts',100),PZ(2000),STP(),PZ(500),S('basic',`zeige Pfeil ${D('↓ Süden')}`),DRV('beide Räder','rückwärts',100),PZ(2000),STP())],
+ extra:{t:'Fahre einen Slalom um zwei Gegenstände. Tipp: Du darfst schon vorgreifen und das linke und rechte Rad unterschiedlich schnell drehen lassen.',
+  sol:[E('input',`wenn Knopf ${D('A')} gedrückt`,DRV('linkes Rad','vorwärts',150),DRV('rechtes Rad','vorwärts',50),PZ(1200),DRV('linkes Rad','vorwärts',50),DRV('rechtes Rad','vorwärts',150),PZ(1200),STP())]}},
+
+{id:'m3',title:'Das Quadrat',concept:'Drehen + Zählschleife',time:'ca. 25 Min.',mat:'Klebband für die Ecken',
+ goal:'Der Maqueen soll ein Quadrat fahren und wieder am Start ankommen. Dafür musst du zuerst herausfinden, wie sich ein Roboter mit zwei Rädern überhaupt drehen kann.',
+ steps:[
+  `Mit ${K('mq','steuere …')} kannst du auch nur ein Rad ansteuern. Untersuche: Was passiert, wenn nur ein Rad dreht? Und wenn beide Räder in entgegengesetzte Richtungen drehen?`,
+  `Welche der Varianten eignet sich für eine Ecke im Quadrat? Begründe.`,
+  `Finde durch Ausprobieren heraus, wie lange sich der Roboter drehen muss, damit es genau 90 Grad sind. Notiere deinen Wert und die Geschwindigkeit.`,
+  `Baue das Quadrat. Musst du dafür wirklich alles viermal hinschreiben? Schau dich in ${Ca('loops')} um.`,
+  `Klebe vier Ecken auf den Boden und teste. Wo genau entsteht der Fehler, wenn er nicht sauber zurückkommt?`],
+ tests:[['Knopf B','dreht sich genau eine Vierteldrehung nach rechts'],['Knopf A','fährt vier Seiten und vier Drehungen'],['Ende','steht ungefähr wieder am Start, schaut in die Startrichtung']],
+ newb:[[DRV('linkes Rad','vorwärts',80),'Maqueen','Steuert nur ein Rad. Drehen die Räder gegeneinander, dreht der Roboter auf der Stelle.'],[`<div class="cb k-loops"><div class="cb-row">wiederhole ${N(4)} mal</div><div class="cb-body"></div><div class="cb-foot"></div></div>`,'Schleifen','Wiederholt die Blöcke darin genau so oft wie angegeben.']],
+ tip:'Die richtige Drehzeit hängt von Boden, Batterien und Geschwindigkeit ab, sie ist bei jedem Roboter etwas anders. Fahre lieber langsam, dann rutscht er weniger. Dreht er nach links statt nach rechts, vertausche vorwärts und rückwärts.',
+ quiz:{q:'Wie viele Grad dreht sich der Maqueen insgesamt, wenn er ein Quadrat fährt?',o:['90 Grad','180 Grad','360 Grad','720 Grad'],a:2,
+  why:'Vier Drehungen zu 90 Grad ergeben <b>360 Grad</b>, also eine volle Umdrehung. Deshalb schaut er am Ende wieder in die Startrichtung.'},
+ sol:[E('basic','beim Start',INIT()),E('input',`wenn Knopf ${D('A')} gedrückt`,C('loops',[[`wiederhole ${N(4)} mal`,[DRV('beide Räder','vorwärts',100),PZ(1000),STP(),DRV('linkes Rad','vorwärts',80),DRV('rechtes Rad','rückwärts',80),PZ(400),STP()]]])),E('input',`wenn Knopf ${D('B')} gedrückt`,DRV('linkes Rad','vorwärts',80),DRV('rechtes Rad','rückwärts',80),PZ(400),STP())],
+ extra:{t:'Fahre ein gleichseitiges Dreieck. Wie oft musst du wiederholen, und wie viele Grad muss sich der Roboter an jeder Ecke drehen?',
+  sol:[E('input',`wenn Knopf ${D('A')} gedrückt`,C('loops',[[`wiederhole ${N(3)} mal`,[DRV('beide Räder','vorwärts',100),PZ(1000),STP(),DRV('linkes Rad','vorwärts',80),DRV('rechtes Rad','rückwärts',80),PZ(530),STP()]]]))],
+  solNote:'An jeder Ecke 120 Grad, also etwa ein Drittel länger drehen als beim Quadrat. Die 530 ms sind ein Beispiel, dein Wert hängt von deiner 90-Grad-Zeit ab.'}},
+
+{id:'m4',title:'Abstandswarner',concept:'Sensor messen',time:'ca. 15 Min.',mat:'Ultraschallsensor (vorne an P13/P14)',
+ goal:'Der Ultraschallsensor ist das «Auge» des Maqueen. Untersuche, was er wirklich misst und wo er sich täuschen lässt. Am Ende warnt der Roboter mit einem Ton, wenn etwas zu nahe kommt.',
+ steps:[
+  `Stecke den Ultraschallsensor vorne ein (P13/P14). Lass den micro:bit dauernd den gemessenen Abstand anzeigen.`,
+  `Halte die Hand in verschiedenen Abständen davor und vergleiche mit einem Massband. Wie genau misst der Sensor?`,
+  `Untersuche verschiedene Gegenstände: Wand, Hand, Stuhlbein, Pullover, eine schräg gehaltene Schachtel. Welche erkennt er gut, welche schlecht? Hast du eine Erklärung?`,
+  `Was zeigt der Sensor an, wenn gar nichts vor ihm steht? Merk dir das, es wird in Aufgabe 5 wichtig.`,
+  `Lass den micro:bit einen Ton spielen, sobald etwas näher als 10 cm ist. Wo findest du Töne, und wie prüfst du «näher als»?`],
+ tests:[['Hand bei 30 cm','zeigt ungefähr 30'],['Hand bei 5 cm','zeigt ungefähr 5, Ton erklingt'],['nichts davor','zeigt einen grossen Wert oder 0']],
+ newb:[[DIST(),'Maqueen','Runder Block: liefert den gemessenen Abstand in Zentimetern.'],[Bo('logic',R('mq','abstand in cm'),'&lt;',N(10)),'Logik','Vergleich: wahr, wenn der Abstand kleiner als 10 ist.'],[S('music',`spiele Note ${D('Mittleres C')} für ${D('1/4')} Takt`),'Musik','Spielt einen Ton über den Lautsprecher des micro:bit.']],
+ tip:'Der Sensor schickt Ultraschall los und misst, wie lange das Echo braucht. Weiche oder schräge Flächen werfen das Echo schlecht zurück, dann misst er Unsinn. Findet er gar kein Echo (über 3 m oder ins Leere), liefert er 0. Zeigt er immer 0: Steckt der Sensor richtig, und stehen die Pins auf P13 und P14?',
+ quiz:{q:'Der Sensor zeigt plötzlich 0, obwohl nichts vor dem Roboter steht. Was ist wahrscheinlich passiert?',o:['Ein Gegenstand berührt den Sensor','Kein Echo kam zurück, deshalb liefert der Block 0','Die Batterie ist leer','Der Roboter fährt rückwärts'],a:1,
+  why:'Ohne Echo kann der Sensor keinen Abstand berechnen, der Block liefert dann <b>0</b>. Das musst du beim Programmieren berücksichtigen, sonst hält dein Roboter grundlos an.'},
+ sol:[E('basic','beim Start',INIT()),E('basic','dauerhaft',S('basic',`zeige Zahl ${DIST()}`),C('logic',[[`wenn ${Bo('logic',DIST(),'&lt;',N(10))} dann`,[S('music',`spiele Note ${D('Mittleres C')} für ${D('1/4')} Takt`)]]]))],
+ extra:{t:'Baue eine Einparkhilfe: Je näher ein Gegenstand, desto schneller piepst es. Tipp: Die Pause zwischen zwei Tönen kann vom Abstand abhängen, zum Beispiel Abstand × 20 ms.',
+  sol:[E('basic','dauerhaft',C('logic',[[`wenn ${Bo('logic',DIST(),'&lt;',N(40))} dann`,[S('music',`spiele Note ${D('Hohes C')} für ${D('1/8')} Takt`),S('basic',`pausiere (ms) ${R('math',DIST(),'×',N(20))}`)]]]))]}},
+
+{id:'m5',title:'Hindernis-Stopp',concept:'Bedingung',time:'ca. 20 Min.',mat:'Ultraschallsensor, Schachteln als Hindernisse',
+ goal:'Jetzt soll der Maqueen allein durch einen Parcours fahren, ohne irgendwo anzustossen. Wie er Hindernissen ausweicht, entscheidest du.',
+ steps:[
+  `Baue mit Schachteln einen kleinen Parcours. Überlege zuerst ohne Computer: Was soll der Roboter tun, wenn die Bahn frei ist, und was, wenn ein Hindernis kommt?`,
+  `Setze deinen Plan um. Du brauchst eine Entscheidung, die immer wieder neu getroffen wird: Welche Blöcke aus ${Ca('logic')} und ${Ca('basic')} passen dazu?`,
+  `Teste mit Geschwindigkeit 150. Bremst er rechtzeitig? Finde heraus, wie Geschwindigkeit und Bremsabstand zusammenhängen.`,
+  `Erinnere dich an Aufgabe 4: Was liefert der Sensor, wenn er ins Leere schaut? Was macht dein Roboter dann? Verbessere dein Programm, falls nötig.`,
+  `Bleibt der Roboter in einer Ecke stecken oder dreht sich im Kreis? Entwickle eine Strategie dagegen.`],
+ tests:[['freie Bahn','fährt geradeaus'],['Schachtel davor','hält an, dreht ab, fährt weiter'],['Sensor sieht ins Leere (0)','fährt trotzdem weiter']],
+ newb:[[C('logic',[[`wenn ${Bo('logic','wahr')} dann`,['']],['sonst',['']]]),'Logik','Weiche: oben, wenn die Bedingung wahr ist, sonst unten.'],[Bo('logic',Bo('logic','…'),'und',Bo('logic','…')),'Logik','Wahr nur, wenn beide Bedingungen wahr sind.']],
+ tip:'Warum «und abstand &gt; 0»? Liefert der Sensor wegen eines fehlenden Echos eine 0, wäre «abstand &lt; 15» wahr, und der Roboter würde grundlos anhalten (siehe Aufgabe 4). Ist der Roboter zu schnell, bremst er zu spät: Fahre mit 60 bis 80.',
+ quiz:{q:'Der Maqueen fährt mit «und abstand &gt; 0». Was macht er, wenn der Sensor 0 liefert?',o:['Er hält an und dreht sich','Er fährt weiter geradeaus','Er fährt rückwärts','Das Programm stürzt ab'],a:1,
+  why:'Bei 0 ist «abstand &gt; 0» falsch, also ist die ganze <b>und</b>-Bedingung falsch. Der «sonst»-Teil läuft: Er fährt weiter.'},
+ sol:[E('basic','beim Start',INIT()),E('basic','dauerhaft',S('var',`setze ${D('abstand')} auf ${DIST()}`),C('logic',[[`wenn ${Bo('logic',Bo('logic',R('var','abstand'),'&lt;',N(15)),'und',Bo('logic',R('var','abstand'),'&gt;',N(0)))} dann`,[STP(),PZ(300),DRV('linkes Rad','vorwärts',80),DRV('rechtes Rad','rückwärts',80),PZ(400)]],['sonst',[DRV('beide Räder','vorwärts',80)]]]))],
+ extra:{t:'Mach den Roboter klüger: Statt immer nach rechts soll er zufällig nach links oder rechts abdrehen. Nutze dazu den Zufall aus «Schere, Stein, Papier».',
+  sol:[C('logic',[[`wenn ${Bo('logic',R('math',`wähle zufällig von ${N(1)} bis ${N(2)}`),'=',N(1))} dann`,[DRV('linkes Rad','vorwärts',80),DRV('rechtes Rad','rückwärts',80)]],['sonst',[DRV('linkes Rad','rückwärts',80),DRV('rechtes Rad','vorwärts',80)]]]),PZ(400)],
+  solNote:'Diese Blöcke ersetzen die beiden Drehblöcke im «dann»-Teil.'}},
+
+{id:'m6',title:'Linienfolger',concept:'Sensoren + Verzweigung',time:'ca. 30 Min.',mat:'schwarzes Isolierband, heller Boden',
+ goal:'Der Klassiker der Robotik: Der Maqueen soll einer schwarzen Linie folgen. Finde zuerst heraus, was seine Liniensensoren «sehen», und entwickle dann selbst eine Regel, wie er lenken muss.',
+ steps:[
+  `Klebe mit schwarzem Isolierband eine Rundbahn mit sanften Kurven auf einen hellen Boden.`,
+  `Unten am Maqueen sitzen fünf Liniensensoren (L2, L1, M, R1, R2). Lass dir den Wert eines Sensors anzeigen und bewege den Roboter über die Linie. Welcher Wert bedeutet «Schwarz»?`,
+  `Stell dir vor, du bist der Roboter: Nur der linke Sensor sieht die Linie. Wo liegt die Linie, und wohin musst du lenken? Lege dafür eine Tabelle für alle Fälle an, die mit L1, M und R1 vorkommen können.`,
+  `Setze deine Tabelle als Programm um und teste auf der Bahn.`,
+  `Verliert der Roboter die Linie in Kurven? Untersuche, ob Geschwindigkeit, Lenkart (Rad anhalten oder nur verlangsamen) oder zusätzliche Sensoren helfen.`,
+  `Wie schnell schafft dein Roboter eine Runde? Vergleicht eure Zeiten und erklärt, was die schnellste Lösung anders macht.`],
+ tests:[['über Schwarz','Anzeige wechselt, sobald der Sensor die Linie erreicht'],['gerade Strecke','fährt der Linie entlang'],['Kurve','korrigiert und bleibt auf der Linie']],
+ newb:[[LINE('M'),'Maqueen','Liefert den Zustand eines Liniensensors als Zahl. L1 und L2 links, M Mitte, R1 und R2 rechts.'],[STP('linkes Rad'),'Maqueen','Hält nur ein Rad an. Dreht das andere weiter, fährt der Roboter eine Kurve.']],
+ tip:'Merke: Der Roboter lenkt immer zur Seite, auf der der Sensor die Linie sieht. Sieht links die Linie, muss er nach links, also das linke Rad bremsen. Die kleinen LEDs bei den Sensoren zeigen dir, was der Roboter gerade «sieht». Sehen alle Sensoren Hell, behält der Roboter sein letztes Verhalten bei.',
+ quiz:{q:'Nur der rechte Sensor R1 sieht die Linie. Was muss der Roboter tun?',o:['Geradeaus weiterfahren','Nach links lenken','Nach rechts lenken','Rückwärts fahren'],a:2,
+  why:'Die Linie liegt rechts von der Mitte, also muss er <b>nach rechts</b> lenken: rechtes Rad bremsen, linkes Rad weiterdrehen lassen.'},
+ sol:[E('basic','beim Start',INIT()),E('basic','dauerhaft',C('logic',[[`wenn ${Bo('logic',LINE('M'),'=',N(1))} dann`,[DRV('beide Räder','vorwärts',60)]],[`sonst wenn ${Bo('logic',LINE('L1'),'=',N(1))} dann`,[STP('linkes Rad'),DRV('rechtes Rad','vorwärts',60)]],[`sonst wenn ${Bo('logic',LINE('R1'),'=',N(1))} dann`,[STP('rechtes Rad'),DRV('linkes Rad','vorwärts',60)]]]))],
+ extra:{t:'Der Roboter soll am Ende der Strecke anhalten. Klebe dort einen breiten schwarzen Querstreifen. Woran erkennt der Roboter ihn? Tipp: Dann sehen auch die äusseren Sensoren L2 und R2 Schwarz.',
+  sol:[C('logic',[[`wenn ${Bo('logic',Bo('logic',LINE('L2'),'=',N(1)),'und',Bo('logic',LINE('R2'),'=',N(1)))} dann`,[STP(),S('basic',`zeige Symbol ${D('✓')}`),PZ(5000)]]])],
+  solNote:'Diesen Block stellst du in «dauerhaft» ganz an den Anfang, noch vor die Linienverfolgung.'}},
+
+{id:'m7',title:'Die Motte',concept:'Lichtsensor',time:'ca. 25 Min.',mat:'Taschenlampe (z. B. Handy), abgedunkelter Raum',
+ goal:'Motten fliegen zum Licht. Dein Maqueen soll das auch können: Er sucht die hellste Richtung im Raum und fährt auf die Taschenlampe zu.',
+ steps:[
+  `Der micro:bit kann Helligkeit messen. Finde in ${Ca('input')} den passenden Block und lass dir die Werte anzeigen. Wo am micro:bit sitzt der Sensor? Finde es mit der Taschenlampe heraus.`,
+  `Miss die Werte im normalen Licht, im Halbdunkel und direkt vor der Taschenlampe. Notiere sie. Welcher Wert eignet sich als Grenze zwischen «hell» und «dunkel»?`,
+  `Überlege: Was soll die Motte tun, wenn es dunkel ist, und was, wenn es hell ist? Wie kann ein Roboter mit nur einem Lichtsensor herausfinden, wo das Licht ist?`,
+  `Setze deine Idee um und teste im abgedunkelten Zimmer.`,
+  `Folgt dir die Motte, wenn du mit der Lampe langsam durch den Raum gehst? Was musst du ändern, damit sie es besser schafft?`],
+ tests:[['dunkel','sucht, zum Beispiel indem sie sich dreht'],['Lampe vorne','fährt auf das Licht zu'],['Lampe bewegt sich','sucht neu und folgt']],
+ newb:[[R('input','Lichtstärke'),'Eingabe','Runder Block: Helligkeit von 0 (dunkel) bis 255 (sehr hell), gemessen über die LED-Anzeige.']],
+ tip:'Die LEDs der Anzeige messen das Licht. Schaltet dein Programm gleichzeitig LEDs ein, stört das die Messung: Lass die Anzeige während der Fahrt leer. Eine gute Strategie mit einem Sensor: Langsam auf der Stelle drehen, bis es hell genug ist, dann geradeaus fahren.',
+ quiz:{q:'Warum muss sich die Motte drehen, um das Licht zu finden?',o:['Weil der Motor nur so anspringt','Weil ein einzelner Sensor nur die Helligkeit in seiner Richtung misst, nicht woher das Licht kommt','Weil der Sensor auf der Rückseite sitzt','Damit die Batterie nicht überhitzt'],a:1,
+  why:'Ein Sensor liefert <b>eine Zahl</b>, aber keine Richtung. Erst durch Drehen und Vergleichen erfährt der Roboter, wo es am hellsten ist.'},
+ sol:[E('basic','beim Start',INIT()),E('basic','dauerhaft',C('logic',[[`wenn ${Bo('logic',R('input','Lichtstärke'),'&gt;',N(120))} dann`,[DRV('beide Räder','vorwärts',70)]],['sonst',[DRV('linkes Rad','vorwärts',50),DRV('rechtes Rad','rückwärts',50)]]]))],
+ extra:{t:'Baue das Gegenteil: eine Kakerlake, die vor dem Licht flieht und sich im Dunkeln versteckt. Was musst du an deinem Programm ändern?',
+  sol:[E('basic','dauerhaft',C('logic',[[`wenn ${Bo('logic',R('input','Lichtstärke'),'&lt;',N(40))} dann`,[STP()]],['sonst',[DRV('beide Räder','vorwärts',120)]]]))],
+  solNote:'Ein Beispiel: Ist es hell, flieht sie geradeaus, ist sie im Dunkeln angekommen, bleibt sie stehen.'}},
+
+{id:'m8',title:'Die Arena',concept:'Sensoren kombinieren',time:'ca. 25 Min.',mat:'schwarzes Isolierband, heller Boden',
+ goal:'Der Maqueen fährt in einer Arena herum, die mit schwarzem Band umrandet ist, und verlässt sie nie. Der Rand ist für ihn wie eine Wand, die er nur mit seinen Liniensensoren «sieht».',
+ steps:[
+  `Klebe mit schwarzem Band eine Arena auf den Boden, etwa 1 × 1 m.`,
+  `Vergleiche mit dem Linienfolger: Damals sollte der Roboter auf der Linie bleiben, jetzt soll er sie meiden. Was bedeutet das für deine Regel?`,
+  `Welche Sensoren musst du prüfen, damit er den Rand rechtzeitig bemerkt, egal aus welchem Winkel er kommt? Probiere es mit einem einzigen Sensor und dann mit mehreren.`,
+  `Was soll er tun, wenn er den Rand erreicht? Teste verschiedene Fluchtbewegungen: nur drehen, zurücksetzen und drehen, zufällig drehen.`,
+  `Lass ihn zwei Minuten lang fahren. Verlässt er die Arena je? Fährt er überall hin, oder bleibt er immer in denselben Bahnen?`],
+ tests:[['freie Fläche','fährt geradeaus'],['Rand frontal','erkennt ihn, weicht zurück'],['Rand schräg','erkennt ihn ebenfalls'],['2 Minuten','bleibt immer in der Arena']],
+ newb:[[Bo('logic',Bo('logic','…'),'oder',Bo('logic','…')),'Logik','Wahr, wenn mindestens eine der beiden Bedingungen wahr ist.']],
+ tip:'Kommt der Roboter schräg an den Rand, sieht oft nur ein äusserer Sensor (L2 oder R2) das Band. Mit «oder» kannst du mehrere Sensoren in einer Bedingung prüfen. Fährt er zu schnell, ist er über dem Band, bevor das Programm reagiert.',
+ quiz:{q:'Der Roboter prüft nur den mittleren Sensor M. Was passiert, wenn er sehr schräg an den Rand fährt?',o:['Nichts Besonderes, M sieht jeden Rand','Er kann über den Rand hinausfahren, weil M das Band zu spät oder gar nicht sieht','Er bleibt sofort stehen','Er fährt rückwärts'],a:1,
+  why:'Schräg trifft zuerst ein <b>äusserer</b> Sensor auf das Band. Prüfst du nur M, reagiert der Roboter zu spät. Darum lohnt es sich, mehrere Sensoren mit «oder» zu kombinieren.'},
+ sol:[E('basic','beim Start',INIT()),E('basic','dauerhaft',C('logic',[[`wenn ${Bo('logic',Bo('logic',LINE('L2'),'=',N(1)),'oder',Bo('logic',Bo('logic',LINE('M'),'=',N(1)),'oder',Bo('logic',LINE('R2'),'=',N(1))))} dann`,[DRV('beide Räder','rückwärts',80),PZ(400),DRV('linkes Rad','vorwärts',80),DRV('rechtes Rad','rückwärts',80),PZ(R('math',`wähle zufällig von ${N(300)} bis ${N(800)}`))]],['sonst',[DRV('beide Räder','vorwärts',80)]]]))],
+ extra:{t:'Sumo-Turnier: Zwei Maqueens in einer Arena. Wer den anderen hinausschiebt, gewinnt. Kombiniere die Arena mit dem Ultraschallsensor: Sieht er einen Gegner, gibt er Vollgas.',
+  sol:[C('logic',[[`wenn ${Bo('logic',Bo('logic',DIST(),'&lt;',N(30)),'und',Bo('logic',DIST(),'&gt;',N(0)))} dann`,[DRV('beide Räder','vorwärts',255)]]])],
+  solNote:'Diesen Teil fügst du in den «sonst»-Zweig ein. Die Randerkennung muss zuerst geprüft werden, sonst schiebt sich der Roboter selbst hinaus.'}},
+
+{id:'m9',title:'Sanft einparken',concept:'Regelung',time:'ca. 30 Min.',mat:'Ultraschallsensor, Wand oder grosse Schachtel, Massband',
+ goal:'Der Maqueen soll auf eine Wand zufahren und so sanft wie möglich genau 10 cm davor anhalten. Weit weg darf er schnell fahren, nahe an der Wand muss er langsam werden, wie ein Auto beim Einparken.',
+ steps:[
+  `Erste Version: Fahre mit fester Geschwindigkeit los und halte an, sobald der Abstand unter 10 cm ist. Miss bei 50, 120 und 200, wo er tatsächlich stehen bleibt. Was beobachtest du?`,
+  `Idee: Die Geschwindigkeit soll vom Abstand abhängen. Je weiter weg, desto schneller. Welche Rechnung könnte aus dem Abstand eine passende Geschwindigkeit machen? Schau in ${Ca('math')}.`,
+  `Bei 10 cm soll die Geschwindigkeit 0 sein. Wie musst du deine Rechnung anpassen?`,
+  `Erstelle eine Variable für die Geschwindigkeit und lass sie dir während der Fahrt anzeigen. Starte aus 30, 60 und 100 cm Entfernung. Was passiert bei grossen Abständen?`,
+  `Untersuche: Bleibt er manchmal zu früh stehen, weil die Geschwindigkeit zu klein ist, um die Räder zu bewegen? Wie kannst du das verhindern?`],
+ tests:[['Start bei 60 cm','fährt schnell los, wird langsamer'],['Ende','steht ungefähr 10 cm vor der Wand'],['Wand weggenommen','fährt nicht mit unsinniger Geschwindigkeit los']],
+ newb:[[R('math',N(0),'−',N(0)),'Mathematik','Rechenblock: Plus, Minus, Mal, Geteilt. Über das Auswahlmenü wählst du die Rechenart.'],[S('var',`setze ${D('tempo')} auf ${N(0)}`),'Variablen','Speichert das Ergebnis deiner Rechnung, damit du es prüfen und verwenden kannst.']],
+ tip:'Eine einfache Formel: Geschwindigkeit = (Abstand − 10) × 4. Achtung: Die Geschwindigkeit darf höchstens 255 sein. Ein grösserer Wert ergibt nicht etwa Vollgas, sondern eine ganz falsche, oft kleine Geschwindigkeit. Begrenze den Wert deshalb mit einem «wenn». Und vergiss den Fall nicht, dass der Sensor 0 liefert.',
+ quiz:{q:'Bei «Geschwindigkeit = (Abstand − 10) × 4»: Wie schnell fährt der Roboter bei 30 cm?',o:['30','40','80','120'],a:2,
+  why:'(30 − 10) × 4 = <b>80</b>. Bei 15 cm wären es nur noch 20, bei 10 cm genau 0. So wird der Roboter von selbst immer langsamer. Das nennt man eine <b>Regelung</b>.'},
+ sol:[E('basic','beim Start',INIT()),E('basic','dauerhaft',S('var',`setze ${D('abstand')} auf ${DIST()}`),S('var',`setze ${D('tempo')} auf ${R('math',R('math',R('var','abstand'),'−',N(10)),'×',N(4))}`),C('logic',[[`wenn ${Bo('logic',R('var','tempo'),'&gt;',N(200))} dann`,[S('var',`setze ${D('tempo')} auf ${N(200)}`)]]]),C('logic',[[`wenn ${Bo('logic',Bo('logic',R('var','tempo'),'&gt;',N(25)),'und',Bo('logic',R('var','abstand'),'&gt;',N(0)))} dann`,[DRV('beide Räder','vorwärts',R('var','tempo'))]],['sonst',[STP()]]]))],
+ extra:{t:'Der Roboter soll auch rückwärts fahren, wenn du die Wand näher als 10 cm an ihn heranschiebst. So hält er den Abstand von selbst, wie ein Abstandstempomat.',
+  sol:[C('logic',[[`wenn ${Bo('logic',Bo('logic',R('var','abstand'),'&lt;',N(8)),'und',Bo('logic',R('var','abstand'),'&gt;',N(0)))} dann`,[DRV('beide Räder','rückwärts',60)]]])],
+  solNote:'Diesen Fall prüfst du zusätzlich zum Vorwärtsfahren. Der kleine Bereich zwischen 8 und etwa 16 cm, in dem er steht, verhindert, dass er ständig hin und her zuckt.'}},
+
+{id:'m10',title:'Klatsch-Steuerung',concept:'Mikrofon + Zustand',time:'ca. 25 Min.',mat:'micro:bit V2 (mit Mikrofon)',
+ goal:'Einmal klatschen und der Maqueen fährt los, nochmals klatschen und er hält an. Der Roboter muss sich also merken, ob er gerade fährt oder steht.',
+ steps:[
+  `Der micro:bit V2 hat ein Mikrofon. Lass dir in ${Ca('basic')} «dauerhaft» die gemessene Lautstärke anzeigen. Wie laut ist es im Zimmer, beim Sprechen, beim Klatschen?`,
+  `Wähle eine Grenze, ab der ein Geräusch als Klatschen zählt. Woran erkennst du, ob sie gut gewählt ist?`,
+  `Der Roboter muss sich merken, ob er fährt. Wie kannst du das mit einer Variable lösen? Welche Werte soll sie haben können?`,
+  `Programmiere: Bei jedem Klatschen wechselt der Zustand. Je nach Zustand fährt oder steht der Roboter.`,
+  `Testet im Klassenzimmer: Reagiert er auf jedes Klatschen genau einmal? Was passiert, wenn die Motoren laufen oder jemand laut lacht? Wie verbesserst du das?`],
+ tests:[['Klatschen','fährt los'],['nochmals klatschen','hält an'],['Sprechen','reagiert nicht'],['einmal klatschen','wechselt nur einmal, nicht mehrmals']],
+ newb:[[R('input','Lautstärke'),'Eingabe','Runder Block: Geräuschpegel am Mikrofon von 0 (still) bis 255 (sehr laut). Nur micro:bit V2.'],[S('var',`setze ${D('fährt')} auf ${R('math',N(1),'−',R('var','fährt'))}`),'Variablen','Ein Trick zum Umschalten: Aus 0 wird 1, aus 1 wird 0.']],
+ tip:'Ein Klatschen dauert länger als ein Durchgang von «dauerhaft». Ohne Pause zählt der Roboter es mehrmals und schaltet hin und her. Nach dem Umschalten deshalb kurz warten, zum Beispiel 300 ms. Laufende Motoren sind laut: Liegt deine Grenze zu tief, schaltet sich der Roboter selbst aus.',
+ quiz:{q:'In «fährt» steht 1. Was steht nach «setze fährt auf 1 − fährt» darin?',o:['1','2','0','−1'],a:2,
+  why:'1 − 1 = <b>0</b>. Steht 0 darin, ergibt 1 − 0 = 1. So wechselt die Variable bei jedem Klatschen zwischen den beiden <b>Zuständen</b> fahren und stehen.'},
+ sol:[E('basic','beim Start',INIT(),S('var',`setze ${D('fährt')} auf ${N(0)}`)),E('basic','dauerhaft',C('logic',[[`wenn ${Bo('logic',R('input','Lautstärke'),'&gt;',N(180))} dann`,[S('var',`setze ${D('fährt')} auf ${R('math',N(1),'−',R('var','fährt'))}`),PZ(300)]]]),C('logic',[[`wenn ${Bo('logic',R('var','fährt'),'=',N(1))} dann`,[DRV('beide Räder','vorwärts',80)]],['sonst',[STP()]]]))],
+ extra:{t:'Zeige mit der LED-Anzeige, in welchem Zustand der Roboter ist. Und: Zweimal schnell hintereinander klatschen soll ihn wenden lassen. Wie erkennst du ein Doppelklatschen?',
+  sol:[C('logic',[[`wenn ${Bo('logic',R('var','fährt'),'=',N(1))} dann`,[S('basic',`zeige Pfeil ${D('↑ Norden')}`)]],['sonst',[S('basic',`zeige Symbol ${D('■ Quadrat')}`)]]])],
+  solNote:'Das ist die Anzeige des Zustands. Für das Doppelklatschen kannst du die Laufzeit messen (Eingabe › «Laufzeit (ms)») und prüfen, ob das zweite Klatschen weniger als 500 ms nach dem ersten kam.'}}
+
+];
+
+/* ---------- Zustand (nur Komfort) ---------- */
+const KEY='mb-maqueen-v2';
+let done={};
+try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){done={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const isDone=t=>t.steps.every((_,i)=>done[t.id+'-'+i]);
+
+const nav=document.getElementById('nav'),box=document.getElementById('task');
+let cur=0;
+
+function renderNav(){
+  nav.innerHTML=TASKS.map((t,i)=>`<button type="button" data-i="${i}" class="${isDone(t)?'done':''}" aria-current="${i===cur}"><span class="no">AUFGABE ${i+1}</span><span class="nm">${t.title}</span><span class="cp">${t.concept}</span><span class="ok">✓ erledigt</span></button>`).join('');
+  const n=TASKS.filter(isDone).length;
+  document.getElementById('progTxt').textContent=`${n} von ${TASKS.length} Aufgaben erledigt`;
+  document.getElementById('progBar').style.width=(n/TASKS.length*100)+'%';
+}
+
+function render(){
+  const t=TASKS[cur];
+  box.innerHTML=`
+  <div class="task-head"><h2>${cur+1}. ${t.title}</h2><span class="badge">${t.concept}</span><span class="badge time">${t.time}</span></div>
+  <div class="goal"><p class="sec-t">Deine Mission</p><p>${t.goal}</p>${t.mat?`<p class="mat"><b>Material</b>${t.mat}</p>`:''}</div>
+  <div class="work">
+    <div class="col">
+      <div class="panel">
+        <p class="panel-t"><span>Erkunde</span><span id="cnt"></span></p>
+        <ol class="steps">${t.steps.map((s,i)=>`<li><label><input type="checkbox" data-k="${t.id}-${i}" ${done[t.id+'-'+i]?'checked':''}><span class="box" aria-hidden="true"></span><span class="tx">${s}</span></label></li>`).join('')}</ol>
+        <details class="tip"><summary>💡 Tipp, wenn es nicht klappt</summary><p>${t.tip}</p></details>
+      </div>
+      <div class="panel">
+        <p class="panel-t"><span>Daran erkennst du, dass es klappt</span></p>
+        <table class="tests"><thead><tr><th>Aktion</th><th>Das soll passieren</th></tr></thead><tbody>${t.tests.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <p class="panel-t"><span>Neue Blöcke</span></p>
+        <ul class="newb">${t.newb.map(b=>`<li><span>${b[0]}</span><span class="where">${b[2]}</span></li>`).join('')}</ul>
+      </div>
+      <div class="panel quiz">
+        <p class="panel-t"><span>Selbstcheck</span></p>
+        <fieldset><legend>${t.quiz.q}</legend>
+        <div class="opts">${t.quiz.o.map((o,i)=>`<button type="button" class="opt" data-o="${i}"><span class="m">${'ABCD'[i]}</span><span>${o}</span></button>`).join('')}</div></fieldset>
+        <div id="fb" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:18px">
+        <p class="panel-t"><span>Lösung</span></p>
+        <button type="button" class="cbtn" data-r="sol" aria-expanded="false">Lösung einblenden</button>
+        <div class="reveal" id="sol" hidden><div class="blocks">${t.sol.join('')}</div><p class="note">Das ist eine mögliche Lösung. Deine darf anders aussehen, wenn sie die Mission erfüllt.</p></div>
+      </div>
+  <div class="panel extra" style="margin-top:18px">
+    <p class="panel-t"><span>★ Zusatzaufgabe, wenn du fertig bist</span></p>
+    <p>${t.extra.t}</p>
+    <button type="button" class="cbtn" data-r="xsol" aria-expanded="false">Lösung einblenden</button>
+    <div class="reveal" id="xsol" hidden><div class="blocks">${t.extra.sol.join('')}</div>${t.extra.solNote?`<p class="note">${t.extra.solNote}</p>`:''}</div>
+  </div>
+  <div class="pager">
+    ${cur>0?`<button type="button" class="cbtn" data-go="${cur-1}">← Aufgabe ${cur}</button>`:'<span></span>'}
+    ${cur<TASKS.length-1?`<button type="button" class="cbtn primary" data-go="${cur+1}">Aufgabe ${cur+2} →</button>`:''}
+  </div>`;
+  updCnt();
+}
+function updCnt(){
+  const t=TASKS[cur],n=t.steps.filter((_,i)=>done[t.id+'-'+i]).length;
+  const c=document.getElementById('cnt'); if(c)c.textContent=`${n}/${t.steps.length}`;
+}
+function go(i,push=true){
+  cur=Math.max(0,Math.min(TASKS.length-1,i));renderNav();render();
+  if(push){try{history.replaceState(null,'','#'+TASKS[cur].id)}catch(e){}}
+}
+
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);nav.scrollIntoView({behavior:'smooth',block:'start'})}});
+box.addEventListener('change',e=>{
+  const c=e.target.closest('input[data-k]');if(!c)return;
+  if(c.checked)done[c.dataset.k]=1;else delete done[c.dataset.k];
+  save();updCnt();renderNav();
+});
+box.addEventListener('click',e=>{
+  const r=e.target.closest('[data-r]');
+  if(r){const el=document.getElementById(r.dataset.r),open=el.hidden;el.hidden=!open;r.setAttribute('aria-expanded',open);r.textContent=open?'Lösung ausblenden':'Lösung einblenden';return}
+  const g=e.target.closest('[data-go]');
+  if(g){go(+g.dataset.go);nav.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const o=e.target.closest('.opt');
+  if(o){
+    const q=TASKS[cur].quiz,i=+o.dataset.o,opts=box.querySelectorAll('.opt'),fb=document.getElementById('fb');
+    if(i===q.a){
+      opts.forEach(x=>x.disabled=true);o.classList.add('right');
+      fb.innerHTML=`<p class="fb ok"><b>✓ richtig.</b> ${q.why}</p>`;
+    }else{
+      o.classList.add('wrong');o.disabled=true;
+      fb.innerHTML=`<p class="fb no"><b>✗ noch nicht.</b> Überlege nochmals und versuche eine andere Antwort.</p>`;
+    }
+  }
+});
+document.getElementById('reset').addEventListener('click',()=>{done={};save();renderNav();render()});
+
+const h=location.hash.replace('#','');const hi=TASKS.findIndex(t=>t.id===h);
+go(hi>=0?hi:0,false);
+</script>
+</body>
+</html>
