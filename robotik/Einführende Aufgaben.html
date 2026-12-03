@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<!-- Entscheidungen:
+  Einsatztyp: Lernmaterial Informatik · Zielgruppe: Schüler:innen ohne Vorwissen · Gerät: gemischt (iPad, Laptop)
+  Inhalt: 5 einführende Aufgaben zum Selbermachen in MakeCode (micro:bit V2):
+    1 Namensschild (Sequenz), 2 Stimmungs-Anzeige (Ereignis), 3 Thermometer (Endlosschleife + Sensor),
+    4 Schrittzähler (Variable), 5 Schere, Stein, Papier (Zufall + Bedingung)
+  Ergänzt die Seite «Erste Programme» (dort Beispiele zum Durchklicken, hier eigene Umsetzung)
+  Pro Aufgabe: Auftrag, Schritt-Checkliste, Testfälle, Tipp, Selbstcheck-Frage (sofortige Rückmeldung),
+    Lösung in Blöcken einblendbar, Zusatzaufgabe mit einblendbarer Lösung
+  Datenhaltung: localStorage nur für abgehakte Schritte (Komfort, pro Browser), Zurücksetzen-Knopf
+  Code: nur MakeCode-Blöcke (HTML-Nachbau wie in «Erste Programme», Nord-Farben)
+  Navigation: #a1 … #a5, Link «← Übersicht Robotik» oben
+  Design: nur Variante «Technik», nur Dunkelmodus, du-Form (Vorgabe für micro:bit-/Robotik-Seiten)
+-->
+<html lang="de-CH" style="color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>micro:bit – Fünf Aufgaben für den Einstieg</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,400;0,600;1,400&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --nord0:#2E3440;--nord1:#3B4252;--nord2:#434C5E;--nord3:#4C566A;
+  --nord4:#D8DEE9;--nord5:#E5E9F0;--nord6:#ECEFF4;
+  --nord7:#8FBCBB;--nord8:#88C0D0;--nord9:#81A1C1;--nord10:#5E81AC;
+  --nord11:#BF616A;--nord12:#D08770;--nord13:#EBCB8B;--nord14:#A3BE8C;--nord15:#B48EAD;
+  --font:"Open Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Google Sans Code",ui-monospace,"Cascadia Code",Consolas,"SF Mono",monospace;
+  --bg:var(--nord0);--surface:var(--nord1);--surface-2:var(--nord2);--text:var(--nord6);--text-muted:var(--nord4);--accent:var(--nord8);--r:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:400 17px/1.6 var(--font)}
+button,input{font:inherit;color:inherit}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+p{max-width:70ch}
+.homebar{background:#2E3440;border-bottom:1px solid #434C5E}
+.homebar-in{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.homebar a{display:inline-flex;align-items:center;gap:8px;background:#88C0D0;color:#2E3440;text-decoration:none;font:600 15px/1.2 "Google Sans Code",ui-monospace,Consolas,monospace;padding:8px 14px;border-radius:6px;border:2px solid #88C0D0}
+.homebar a:hover{background:#2E3440;color:#88C0D0}
+.homebar a:focus-visible{outline:3px solid #81A1C1;outline-offset:2px}
+.homebar span{color:#D8DEE9;font:400 14px/1.2 "Google Sans Code",ui-monospace,Consolas,monospace}
+header.top{border-bottom:1px solid var(--nord2);padding:22px 0 18px}
+.kicker{margin:0;font:400 .8rem var(--font-mono);color:var(--nord8);text-transform:uppercase;letter-spacing:.06em}
+h1{margin:2px 0 4px;font-size:2rem;font-weight:700;line-height:1.15}
+.lead{margin:0;max-width:66ch;color:var(--nord4)}
+main{padding:18px 0 40px}
+h2{font-size:1.6rem;font-weight:700;margin:0;line-height:1.2}
+h3{font-size:1.05rem;font-weight:600;margin:0 0 8px}
+.sec-t{font:600 .8rem var(--font-mono);color:var(--nord8);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px}
+
+/* Aufgabenwahl */
+.progress{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:400 .85rem var(--font-mono);color:var(--nord4)}
+.bar{flex:1;max-width:320px;height:8px;background:var(--nord2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--nord14);transition:width .3s}
+.nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:0 0 20px}
+.nav button{background:var(--surface);border:1px solid var(--surface-2);border-radius:var(--r);padding:8px 12px;text-align:left;cursor:pointer;line-height:1.3;position:relative}
+.nav button:hover{border-color:var(--nord3)}
+.nav button[aria-current=true]{border-color:var(--nord8);background:var(--nord2);box-shadow:inset 0 -3px 0 var(--nord8)}
+.nav .no{display:block;font:600 .75rem var(--font-mono);color:var(--nord8)}
+.nav .nm{display:block;font-weight:600;font-size:.95rem}
+.nav .cp{display:block;font-size:.8rem;color:var(--nord4)}
+.nav .ok{position:absolute;top:7px;right:9px;font:600 .72rem var(--font-mono);color:var(--nord14);display:none}
+.nav button.done .ok{display:block}
+
+.task-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:6px}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:var(--nord8);color:var(--nord0);font:600 .72rem var(--font-mono);text-transform:uppercase;letter-spacing:.04em}
+.badge.time{background:var(--nord2);color:var(--nord4)}
+.goal{background:var(--surface);border:1px solid var(--surface-2);border-left:5px solid var(--nord13);border-radius:var(--r);padding:12px 16px;margin:12px 0 0}
+.goal p{margin:0}
+
+.work{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--surface-2);border-radius:var(--r);padding:14px 16px}
+.panel-t{font:600 .75rem var(--font-mono);color:var(--nord4);text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+
+/* Checkliste */
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:s}
+ol.steps li{counter-increment:s}
+ol.steps label{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:var(--r);background:var(--nord0);border:1px solid var(--nord2);cursor:pointer}
+ol.steps label:hover{border-color:var(--nord3)}
+ol.steps input{position:absolute;opacity:0;pointer-events:none}
+ol.steps .box{width:26px;height:26px;border-radius:5px;border:2px solid var(--nord3);display:grid;place-items:center;font:600 .78rem var(--font-mono);color:var(--nord8)}
+ol.steps .box::before{content:counter(s)}
+ol.steps input:checked + .box{background:var(--nord14);border-color:var(--nord14);color:var(--nord0)}
+ol.steps input:checked + .box::before{content:"✓"}
+ol.steps input:focus-visible + .box{outline:3px solid var(--accent);outline-offset:2px}
+ol.steps input:checked ~ .tx{color:var(--nord4)}
+.k{display:inline-block;padding:0 7px;border-radius:4px;font-weight:600;font-size:.88em;color:var(--nord0);background:var(--c);white-space:nowrap}
+.cat{display:inline-block;font-weight:600;color:var(--c);white-space:nowrap}
+.cat::before{content:"";display:inline-block;width:.65em;height:.65em;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:.05em}
+
+/* Testfälle */
+table.tests{width:100%;border-collapse:collapse;font-size:.93rem}
+table.tests th{font:600 .72rem var(--font-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--nord4);text-align:left;padding:4px 8px;border-bottom:1px solid var(--nord3)}
+table.tests td{padding:6px 8px;border-bottom:1px solid var(--nord2);vertical-align:top}
+table.tests td:first-child{font-family:var(--font-mono);font-size:.88em;color:var(--nord13);white-space:nowrap}
+
+/* Blöcke (wie «Erste Programme») */
+.k-basic{--c:var(--nord9)}.k-input{--c:var(--nord15)}.k-loops{--c:var(--nord14)}.k-logic{--c:var(--nord8)}.k-var{--c:var(--nord12)}.k-math{--c:var(--nord7)}
+.blocks{background:var(--nord2);border-radius:var(--r);padding:16px;overflow-x:auto;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;background-image:radial-gradient(rgba(76,86,106,.6) 1px,transparent 1px);background-size:16px 16px}
+.ev,.cb{display:inline-block;color:var(--nord0);font:600 14px/1.3 var(--font);min-width:180px}
+.ev-head,.cb-row{background:var(--c);padding:7px 12px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ev-head{border-radius:18px 18px 4px 0;padding-top:10px}
+.cb-row{border-radius:4px 4px 4px 0}
+.cb-body + .cb-row{border-radius:0 4px 4px 0}
+.ev-body,.cb-body{border-left:14px solid var(--c);padding:3px 0;min-height:18px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ev-foot,.cb-foot{background:var(--c);height:14px;border-radius:0 4px 4px 4px;width:70%}
+.cb-foot{height:10px}
+.st{background:var(--c);color:var(--nord0);padding:6px 12px;border-radius:4px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.rep{background:var(--c);color:var(--nord0);border-radius:999px;padding:3px 10px;display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(46,52,64,.3)}
+.rep.bool{border-radius:0;border:0;padding:4px 16px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.slot{background:var(--nord6);color:var(--nord0);border-radius:999px;padding:0 9px;font-weight:400;min-width:24px;text-align:center;display:inline-flex;gap:4px;align-items:center}
+.slot.num{font-family:var(--font-mono)}
+.slot.dd{background:rgba(236,239,244,.5);border:1px solid rgba(46,52,64,.3);font-weight:600}
+.ledgrid{display:inline-grid;grid-template-columns:repeat(5,10px);gap:2px;padding:4px;background:var(--nord0);border-radius:4px}
+.ledgrid i{width:10px;height:10px;border-radius:2px;background:var(--nord3)}
+.ledgrid i.on{background:var(--nord11)}
+
+/* Neue Blöcke */
+ul.newb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.newb li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;font-size:.92rem}
+ul.newb .where{grid-column:2;color:var(--nord4);font-size:.85rem}
+@media (max-width:520px){ul.newb li{grid-template-columns:1fr}ul.newb .where{grid-column:1}}
+
+/* Aufklapper, Quiz, Knöpfe */
+.cbtn{background:var(--nord2);border:1px solid var(--nord3);border-radius:var(--r);padding:6px 14px;cursor:pointer;font-weight:600}
+.cbtn:hover{border-color:var(--nord8)}
+.cbtn.primary{background:var(--nord8);color:var(--nord0);border-color:var(--nord8)}
+.cbtn.small{font-size:.8rem;padding:3px 10px;font-weight:400}
+.reveal{margin-top:12px}
+.reveal[hidden]{display:none}
+details.tip{background:var(--nord0);border:1px solid var(--nord3);border-left:4px solid var(--nord13);border-radius:var(--r);padding:0 12px;margin-top:12px}
+details.tip>summary{cursor:pointer;padding:8px 0;font-weight:600;color:var(--nord13)}
+details.tip p{margin:0 0 10px}
+.quiz fieldset{border:0;margin:0;padding:0}
+.quiz legend{font-weight:600;margin-bottom:8px;padding:0}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{text-align:left;background:var(--nord0);border:1px solid var(--nord3);border-radius:var(--r);padding:8px 12px;cursor:pointer;display:flex;gap:10px;align-items:baseline}
+.opt:hover:not(:disabled){border-color:var(--nord8)}
+.opt .m{font:600 .8rem var(--font-mono);color:var(--nord8);min-width:1.2em}
+.opt.right{border-color:var(--nord14);background:rgba(163,190,140,.15)}
+.opt.wrong{border-color:var(--nord11);background:rgba(191,97,106,.15)}
+.opt:disabled{cursor:default}
+.fb{margin:10px 0 0;padding:8px 12px;border-radius:var(--r);font-size:.93rem}
+.fb.ok{background:rgba(163,190,140,.15);border-left:4px solid var(--nord14)}
+.fb.no{background:rgba(191,97,106,.15);border-left:4px solid var(--nord11)}
+.fb b{font-family:var(--font-mono)}
+.extra{border-left:5px solid var(--nord15)}
+.extra .panel-t{color:var(--nord15)}
+.extra p{margin:0 0 10px}
+.note{font-size:.88rem;color:var(--nord4);margin:10px 0 0}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:22px;flex-wrap:wrap}
+footer{padding:24px 0 40px;font-size:.85rem;color:var(--nord4)}
+footer p{max-width:none;margin:0 0 6px}
+@media (max-width:860px){.work{grid-template-columns:1fr}h1{font-size:1.7rem}}
+</style>
+</head>
+<body>
+<nav class="homebar" aria-label="Navigation">
+  <div class="homebar-in"><a href="index.html">← Übersicht Robotik</a><span>Informatik · Robotik</span></div>
+</nav>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">micro:bit V2 // Einführung in MakeCode</p>
+    <h1>Fünf Aufgaben für den Einstieg</h1>
+    <p class="lead">Jetzt programmierst du selbst. Jede Aufgabe baut auf der vorherigen auf: Hake die Schritte ab, teste dein Programm im Simulator und erst danach auf dem echten micro:bit. Die Lösung kannst du einblenden, wenn du nicht weiterkommst.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="progress"><span id="progTxt">0 von 5 Aufgaben erledigt</span><span class="bar" aria-hidden="true"><i id="progBar"></i></span><button class="cbtn small" id="reset" type="button">Häkchen zurücksetzen</button></div>
+  <nav class="nav" id="nav" aria-label="Aufgaben"></nav>
+  <section id="task" aria-live="polite"></section>
+</main>
+<footer class="wrap">
+  <p>Blockbeschriftungen können je nach MakeCode-Version leicht abweichen. Die Blockfarben sind ans Nord-Farbschema angepasst.</p>
+  <p>Zum Nachschlagen: <a href="Erste Programme.html">Erste Programme Schritt für Schritt</a> zeigt ähnliche Programme zum Durchklicken.</p>
+</footer>
+
+<script>
+/* ---------- Block-Bausteine ---------- */
+const E=(c,head,...body)=>`<div class="ev k-${c}"><div class="ev-head">${head}</div><div class="ev-body">${body.join('')}</div><div class="ev-foot"></div></div>`;
+const C=(c,branches)=>`<div class="cb k-${c}">${branches.map(br=>`<div class="cb-row">${br[0]}</div><div class="cb-body">${br[1].join('')}</div>`).join('')}<div class="cb-foot"></div></div>`;
+const S=(c,...p)=>`<div class="st k-${c}">${p.join(' ')}</div>`;
+const R=(c,...p)=>`<span class="rep k-${c}">${p.join(' ')}</span>`;
+const Bo=(c,...p)=>`<span class="rep bool k-${c}">${p.join(' ')}</span>`;
+const N=v=>`<span class="slot num">${v}</span>`;
+const D=v=>`<span class="slot dd">${v}<span aria-hidden="true">▾</span></span>`;
+const T=v=>`<span class="slot">"${v}"</span>`;
+const L=p=>`<span class="ledgrid" role="img" aria-label="LED-Muster">${p.replace(/\s/g,'').split('').map(ch=>`<i class="${ch==='#'?'on':''}"></i>`).join('')}</span>`;
+/* Inline-Kennzeichnung im Text */
+const K=(c,t)=>`<span class="k k-${c}">${t}</span>`;
+const CAT={basic:'Grundlagen',input:'Eingabe',loops:'Schleifen',logic:'Logik',var:'Variablen',math:'Mathematik'};
+const Ca=c=>`<span class="cat k-${c}">${CAT[c]}</span>`;
+
+const SMILE=".#.#. .#.#. ..... #...# .###.";
+const SCHERE="##..# ##.#. ..#.. ##.#. ##..#";
+const STEIN="..... .###. ##### .###. .....";
+const PAPIER="##### #...# #...# #...# #####";
+
+/* ---------- Aufgaben ---------- */
+const TASKS=[
+{id:'a1',title:'Dein Namensschild',concept:'Sequenz',time:'ca. 10 Min.',
+ goal:'Dein micro:bit wird zum Namensschild: Sobald er eingeschaltet wird, läuft dein Vorname über die Anzeige. Danach erscheint ein Bild, das du selbst gezeichnet hast.',
+ steps:[
+  `Erstelle ein neues Projekt mit dem Namen «Namensschild».`,
+  `Öffne die Kategorie ${Ca('basic')} und ziehe ${K('basic','zeige Text')} in den Block ${K('basic','beim Start')}.`,
+  `Klicke ins weisse Feld und ersetze «Hello!» durch deinen Vornamen.`,
+  `Ziehe ${K('basic','zeige LEDs')} aus ${Ca('basic')} unter den Text-Block. Klicke die Felder an, die leuchten sollen, und zeichne ein eigenes Bild.`,
+  `Schau im Simulator zu: Erst läuft dein Name, dann bleibt dein Bild stehen.`,
+  `Übertrage das Programm auf den micro:bit und teste es dort.`],
+ tests:[['Einschalten','Dein Name läuft einmal durch.'],['danach','Dein Bild erscheint und bleibt stehen.']],
+ newb:[[S('basic','beim Start'),'Grundlagen','Läuft genau einmal, direkt nach dem Einschalten.'],[S('basic',`zeige Text ${T('Hi')}`),'Grundlagen','Lässt Text über die Anzeige laufen.'],[S('basic','zeige LEDs'),'Grundlagen','Zeigt ein Bild aus 5 × 5 LEDs.']],
+ tip:'Passiert nichts? Prüfe, ob die Blöcke wirklich in «beim Start» eingerastet sind. Ein Block, der nur daneben liegt, wird grau dargestellt und nie ausgeführt.',
+ quiz:{q:'In welcher Reihenfolge führt der micro:bit die Blöcke in «beim Start» aus?',o:['Alle gleichzeitig','Von oben nach unten','Von unten nach oben','In zufälliger Reihenfolge'],a:1,
+  why:'Befehle werden der Reihe nach ausgeführt, von oben nach unten. Das nennt man <b>Sequenz</b>. Vertauschst du zwei Blöcke, ändert sich das Verhalten.'},
+ sol:[E('basic','beim Start',S('basic',`zeige Text ${T('Mia')}`),S('basic',`zeige LEDs ${L(SMILE)}`))],
+ extra:{t:'Name und Bild sollen sich endlos abwechseln. Verschiebe deine Blöcke dazu von «beim Start» in «dauerhaft» und füge nach dem Bild ein «pausiere (ms)» mit 1000 ein.',
+  sol:[E('basic','dauerhaft',S('basic',`zeige Text ${T('Mia')}`),S('basic',`zeige LEDs ${L(SMILE)}`),S('basic',`pausiere (ms) ${N(1000)}`))]}},
+
+{id:'a2',title:'Stimmungs-Anzeige',concept:'Ereignis',time:'ca. 15 Min.',
+ goal:'Der micro:bit zeigt, wie es dir geht: Knopf A zeigt ein fröhliches Gesicht, Knopf B ein trauriges. Schüttelst du ihn, schaut er überrascht. Drückst du A und B gleichzeitig, wird die Anzeige wieder leer.',
+ steps:[
+  `Erstelle ein neues Projekt «Stimmung». «beim Start» und «dauerhaft» brauchst du nicht, du darfst sie löschen.`,
+  `Ziehe aus ${Ca('input')} den Block ${K('input','wenn Knopf A gedrückt')} frei ins Programmierfeld.`,
+  `Lege ${K('basic','zeige Symbol')} hinein und wähle im Auswahlmenü das fröhliche Gesicht.`,
+  `Mach dasselbe für Knopf B mit einem traurigen Gesicht. Im Auswahlmenü des Ereignisblocks stellst du A auf B um. Tipp: Rechtsklick auf einen Block › «Duplizieren» spart Zeit.`,
+  `Ergänze ${K('input','wenn geschüttelt')} mit dem überraschten Gesicht.`,
+  `Ergänze «wenn Knopf A+B gedrückt» mit ${K('basic','Bildschirm löschen')} (in ${Ca('basic')} unter «… mehr»).`,
+  `Teste alle vier Fälle im Simulator, dann auf dem micro:bit.`],
+ tests:[['Knopf A','Fröhliches Gesicht'],['Knopf B','Trauriges Gesicht'],['Schütteln','Überraschtes Gesicht'],['A + B','Anzeige wird leer']],
+ newb:[[E('input',`wenn Knopf ${D('A')} gedrückt`),'Eingabe','Wartet auf einen Knopfdruck. Erst dann laufen die Blöcke darin.'],[E('input',`wenn ${D('geschüttelt')}`),'Eingabe','Reagiert auf den Bewegungssensor.'],[S('basic',`zeige Symbol ${D('☺')}`),'Grundlagen','Zeigt ein fertiges Bild aus einer Liste.'],[S('basic','Bildschirm löschen'),'Grundlagen','Schaltet alle LEDs aus.']],
+ tip:'Im Simulator erscheinen zusätzliche Knöpfe, sobald du sie brauchst: «A+B» unten am micro:bit und «SHAKE» zum Schütteln. Ereignisblöcke dürfen nie in einen anderen Block gesteckt werden, sie liegen immer frei im Programmierfeld.',
+ quiz:{q:'Wann werden die Blöcke in «wenn Knopf A gedrückt» ausgeführt?',o:['Einmal beim Einschalten','Ununterbrochen, solange der micro:bit läuft','Jedes Mal, wenn jemand Knopf A drückt','Nur wenn vorher Knopf B gedrückt wurde'],a:2,
+  why:'Ein <b>Ereignis</b> wartet, bis etwas passiert. Jedes Mal, wenn das Ereignis eintritt, werden die Blöcke darin einmal ausgeführt.'},
+ sol:[E('input',`wenn Knopf ${D('A')} gedrückt`,S('basic',`zeige Symbol ${D('☺')}`)),E('input',`wenn Knopf ${D('B')} gedrückt`,S('basic',`zeige Symbol ${D('☹')}`)),E('input',`wenn ${D('geschüttelt')}`,S('basic',`zeige Symbol ${D('😮 überrascht')}`)),E('input',`wenn Knopf ${D('A+B')} gedrückt`,S('basic','Bildschirm löschen'))],
+ extra:{t:'Das fröhliche Gesicht soll nur kurz aufleuchten: Nach einer Sekunde ist die Anzeige wieder leer.',
+  sol:[E('input',`wenn Knopf ${D('A')} gedrückt`,S('basic',`zeige Symbol ${D('☺')}`),S('basic',`pausiere (ms) ${N(1000)}`),S('basic','Bildschirm löschen'))]}},
+
+{id:'a3',title:'Thermometer',concept:'Endlosschleife',time:'ca. 10 Min.',
+ goal:'Der micro:bit misst ununterbrochen die Temperatur und zeigt sie an. Wird es wärmer oder kälter, ändert sich die Zahl.',
+ steps:[
+  `Erstelle ein neues Projekt «Thermometer». Diesmal brauchst du den Block ${K('basic','dauerhaft')}.`,
+  `Ziehe ${K('basic','zeige Zahl')} aus ${Ca('basic')} in «dauerhaft».`,
+  `Ziehe aus ${Ca('input')} den runden Block ${K('input','Temperatur (°C)')} in das Zahlenfeld von «zeige Zahl», dort wo jetzt die 0 steht.`,
+  `Hänge ${K('basic','zeige Text')} darunter und schreibe ein «C» hinein, damit man weiss, was die Zahl bedeutet.`,
+  `Füge zum Schluss ${K('basic','pausiere (ms)')} mit 1000 ein.`,
+  `Teste im Simulator: Ziehe am Thermometer neben dem micro:bit und beobachte die Anzeige.`,
+  `Übertrage das Programm und halte den micro:bit eine Weile in der Hand.`],
+ tests:[['Simulator','Thermometer hoch ziehen: Zahl wird grösser'],['micro:bit','Zahl und «C» wechseln sich ab'],['in der Hand','Wert steigt nach einiger Zeit leicht']],
+ newb:[[E('basic','dauerhaft'),'Grundlagen','Wiederholt die Blöcke darin endlos, immer wieder von vorn.'],[S('basic',`zeige Zahl ${N(0)}`),'Grundlagen','Zeigt eine Zahl an.'],[R('input','Temperatur (°C)'),'Eingabe','Runder Block: liefert einen Messwert, den du in ein Feld einsetzt.']],
+ tip:'Der runde Temperatur-Block lässt sich nur in ein rundes Feld setzen. Ziehe ihn am linken Rand und lass ihn genau über der 0 los. Der Sensor sitzt im Prozessor, deshalb misst der micro:bit oft etwas mehr als die Raumtemperatur.',
+ quiz:{q:'Warum gehören die Blöcke hier in «dauerhaft» und nicht in «beim Start»?',o:['In «beim Start» funktioniert der Temperatursensor nicht','Die Temperatur soll immer wieder neu gemessen und angezeigt werden','«dauerhaft» ist schneller als «beim Start»','Das spielt keine Rolle, beides ergibt dasselbe'],a:1,
+  why:'In «beim Start» würde die Temperatur nur <b>einmal</b> gemessen. Die <b>Endlosschleife</b> «dauerhaft» misst immer wieder neu, so bleibt die Anzeige aktuell.'},
+ sol:[E('basic','dauerhaft',S('basic',`zeige Zahl ${R('input','Temperatur (°C)')}`),S('basic',`zeige Text ${T('C')}`),S('basic',`pausiere (ms) ${N(1000)}`))],
+ extra:{t:'Baue einen Lichtmesser: Ersetze die Temperatur durch die Lichtstärke (ebenfalls in Eingabe). Halte den micro:bit ins Licht und decke die LEDs mit der Hand ab. Welche Werte misst du?',
+  sol:[E('basic','dauerhaft',S('basic',`zeige Zahl ${R('input','Lichtstärke')}`),S('basic',`pausiere (ms) ${N(500)}`))]}},
+
+{id:'a4',title:'Schrittzähler',concept:'Variable',time:'ca. 20 Min.',
+ goal:'Befestige den micro:bit am Schuh oder halte ihn beim Gehen in der Hand: Bei jeder Erschütterung zählt er einen Schritt. Knopf A zeigt die Anzahl, Knopf B setzt den Zähler wieder auf 0.',
+ steps:[
+  `Erstelle ein neues Projekt «Schrittzähler».`,
+  `Öffne ${Ca('var')} und klicke auf «Erstelle eine Variable …». Nenne sie <b>schritte</b>.`,
+  `Ziehe ${K('var','setze schritte auf 0')} in «beim Start». So beginnt der Zähler immer bei 0.`,
+  `Ziehe ${K('input','wenn geschüttelt')} ins Feld und lege ${K('var','ändere schritte um 1')} hinein.`,
+  `Bei ${K('input','wenn Knopf A gedrückt')}: ${K('basic','zeige Zahl')} mit dem runden Block ${K('var','schritte')} aus ${Ca('var')}.`,
+  `Bei «wenn Knopf B gedrückt»: setze schritte auf 0 und zeige zur Bestätigung ein Häkchen.`,
+  `Teste: Klicke im Simulator fünfmal auf SHAKE, dann auf A. Erscheint die 5?`,
+  `Übertrage das Programm, mach zehn Schritte und vergleiche.`],
+ tests:[['5 × SHAKE, dann A','Anzeige: 5'],['B, dann A','Anzeige: 0'],['10 echte Schritte, A','ungefähr 10']],
+ newb:[[S('var',`setze ${D('schritte')} auf ${N(0)}`),'Variablen','Legt einen Wert in die Variable. Der alte Wert wird überschrieben.'],[S('var',`ändere ${D('schritte')} um ${N(1)}`),'Variablen','Zählt zum gespeicherten Wert etwas dazu.'],[R('var','schritte'),'Variablen','Runder Block: liefert den aktuellen Wert der Variable.']],
+ tip:'Eine Variable ist wie eine beschriftete Schachtel, in der der micro:bit eine Zahl aufbewahrt. «setze» legt eine neue Zahl hinein, «ändere um» rechnet zur vorhandenen Zahl etwas dazu. Zählt der echte micro:bit zu viel oder zu wenig, liegt das am Sensor: Ein Schütteln ist nicht genau ein Schritt.',
+ quiz:{q:'In «schritte» steht 7. Was steht nach «ändere schritte um 1» darin?',o:['1','7','8','71'],a:2,
+  why:'«ändere um 1» nimmt den alten Wert und zählt 1 dazu: aus 7 wird <b>8</b>. «setze auf 1» würde dagegen den alten Wert überschreiben.'},
+ sol:[E('basic','beim Start',S('var',`setze ${D('schritte')} auf ${N(0)}`)),E('input',`wenn ${D('geschüttelt')}`,S('var',`ändere ${D('schritte')} um ${N(1)}`)),E('input',`wenn Knopf ${D('A')} gedrückt`,S('basic',`zeige Zahl ${R('var','schritte')}`)),E('input',`wenn Knopf ${D('B')} gedrückt`,S('var',`setze ${D('schritte')} auf ${N(0)}`),S('basic',`zeige Symbol ${D('✓')}`))],
+ extra:{t:'Die Schrittzahl soll ständig sichtbar sein, ohne dass du Knopf A drücken musst. Welcher Block aus Aufgabe 3 hilft dir dabei?',
+  sol:[E('basic','dauerhaft',S('basic',`zeige Zahl ${R('var','schritte')}`))]}},
+
+{id:'a5',title:'Schere, Stein, Papier',concept:'Zufall + Bedingung',time:'ca. 25 Min.',
+ goal:'Ihr spielt zu zweit, jede Person mit einem micro:bit. Auf «Schere, Stein, Papier!» schüttelt ihr gleichzeitig. Jeder micro:bit wählt zufällig eines der drei Symbole und zeigt es an.',
+ steps:[
+  `Erstelle ein neues Projekt «Schere Stein Papier» und eine Variable <b>wahl</b>.`,
+  `Lege in ${K('input','wenn geschüttelt')} den Block ${K('var','setze wahl auf 0')}.`,
+  `Ersetze die 0 durch ${K('math','wähle zufällig von 0 bis 10')} aus ${Ca('math')} und stelle die Zahlen auf 1 bis 3. Jetzt steht in «wahl» zufällig 1, 2 oder 3.`,
+  `Ziehe aus ${Ca('logic')} den Block ${K('logic','wenn wahr dann … sonst')} unter den setze-Block. Klicke auf das kleine ⊕ unten am Block: Jetzt hat er zusätzlich ein «sonst wenn».`,
+  `Setze in das erste Feld den Vergleich ${K('logic','0 = 0')} aus ${Ca('logic')}. Links kommt die Variable wahl hinein, rechts die Zahl 1.`,
+  `Mach dasselbe beim «sonst wenn» mit der Zahl 2.`,
+  `Zeichne mit ${K('basic','zeige LEDs')}: bei 1 eine Schere, bei 2 einen Stein, bei «sonst» ein Papier.`,
+  `Schüttle im Simulator mehrmals. Kommen alle drei Symbole vor?`],
+ tests:[['SHAKE','Eines der drei Symbole erscheint'],['10 × SHAKE','Alle drei Symbole kommen vor'],['zu zweit','Spielt fünf Runden und zählt, wer gewinnt']],
+ newb:[[R('math',`wähle zufällig von ${N(1)} bis ${N(3)}`),'Mathematik','Liefert eine Zufallszahl aus dem Bereich, Grenzen eingeschlossen.'],[C('logic',[[`wenn ${Bo('logic','wahr')} dann`,['']],['sonst',['']]]),'Logik','Eine Weiche: Ist die Bedingung wahr, läuft der obere Teil, sonst der untere.'],[Bo('logic',N(0),'=',N(0)),'Logik','Vergleicht zwei Werte. Ergebnis: wahr oder falsch.']],
+ tip:'Für «sonst» brauchst du keine Bedingung: Ist «wahl» weder 1 noch 2, muss es die 3 sein. Achte darauf, dass du den sechseckigen Vergleich aus Logik nimmst und nicht den runden Rechenblock aus Mathematik.',
+ quiz:{q:'Welche Zahlen kann «wähle zufällig von 1 bis 3» liefern?',o:['Nur 1 oder 2','1, 2 oder 3','0, 1, 2 oder 3','Jede beliebige Zahl'],a:1,
+  why:'Beide Grenzen gehören dazu: Es kommt <b>1, 2 oder 3</b> heraus. Welche, kannst du nicht vorhersagen, das ist der <b>Zufall</b>.'},
+ sol:[E('input',`wenn ${D('geschüttelt')}`,S('var',`setze ${D('wahl')} auf ${R('math',`wähle zufällig von ${N(1)} bis ${N(3)}`)}`),
+   C('logic',[[`wenn ${Bo('logic',R('var','wahl'),'=',N(1))} dann`,[S('basic',`zeige LEDs ${L(SCHERE)}`)]],[`sonst wenn ${Bo('logic',R('var','wahl'),'=',N(2))} dann`,[S('basic',`zeige LEDs ${L(STEIN)}`)]],['sonst',[S('basic',`zeige LEDs ${L(PAPIER)}`)]]]))],
+ extra:{t:'Zähle deine Siege mit: Knopf A erhöht eine Variable <b>punkte</b> um 1 und zeigt den neuen Stand kurz an. Knopf B zeigt den Punktestand, ohne etwas zu ändern.',
+  sol:[E('input',`wenn Knopf ${D('A')} gedrückt`,S('var',`ändere ${D('punkte')} um ${N(1)}`),S('basic',`zeige Zahl ${R('var','punkte')}`)),E('input',`wenn Knopf ${D('B')} gedrückt`,S('basic',`zeige Zahl ${R('var','punkte')}`))]}}
+];
+
+/* ---------- Zustand (nur Komfort) ---------- */
+const KEY='mb-aufgaben-v1';
+let done={};
+try{done=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){done={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const isDone=t=>t.steps.every((_,i)=>done[t.id+'-'+i]);
+
+const nav=document.getElementById('nav'),box=document.getElementById('task');
+let cur=0;
+
+function renderNav(){
+  nav.innerHTML=TASKS.map((t,i)=>`<button type="button" data-i="${i}" class="${isDone(t)?'done':''}" aria-current="${i===cur}"><span class="no">AUFGABE ${i+1}</span><span class="nm">${t.title}</span><span class="cp">${t.concept}</span><span class="ok">✓ erledigt</span></button>`).join('');
+  const n=TASKS.filter(isDone).length;
+  document.getElementById('progTxt').textContent=`${n} von 5 Aufgaben erledigt`;
+  document.getElementById('progBar').style.width=(n/5*100)+'%';
+}
+
+function render(){
+  const t=TASKS[cur];
+  box.innerHTML=`
+  <div class="task-head"><h2>${cur+1}. ${t.title}</h2><span class="badge">${t.concept}</span><span class="badge time">${t.time}</span></div>
+  <div class="goal"><p class="sec-t">Dein Auftrag</p><p>${t.goal}</p></div>
+  <div class="work">
+    <div class="col">
+      <div class="panel">
+        <p class="panel-t"><span>Schritt für Schritt</span><span id="cnt"></span></p>
+        <ol class="steps">${t.steps.map((s,i)=>`<li><label><input type="checkbox" data-k="${t.id}-${i}" ${done[t.id+'-'+i]?'checked':''}><span class="box" aria-hidden="true"></span><span class="tx">${s}</span></label></li>`).join('')}</ol>
+        <details class="tip"><summary>💡 Tipp, wenn es nicht klappt</summary><p>${t.tip}</p></details>
+      </div>
+      <div class="panel">
+        <p class="panel-t"><span>So testest du</span></p>
+        <table class="tests"><thead><tr><th>Aktion</th><th>Das soll passieren</th></tr></thead><tbody>${t.tests.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <p class="panel-t"><span>Neue Blöcke</span></p>
+        <ul class="newb">${t.newb.map(b=>`<li><span>${b[0]}</span><span class="where">${b[2]}</span></li>`).join('')}</ul>
+      </div>
+      <div class="panel quiz">
+        <p class="panel-t"><span>Selbstcheck</span></p>
+        <fieldset><legend>${t.quiz.q}</legend>
+        <div class="opts">${t.quiz.o.map((o,i)=>`<button type="button" class="opt" data-o="${i}"><span class="m">${'ABCD'[i]}</span><span>${o}</span></button>`).join('')}</div></fieldset>
+        <div id="fb" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <p class="panel-t"><span>Lösung</span></p>
+        <button type="button" class="cbtn" data-r="sol" aria-expanded="false">Lösung einblenden</button>
+        <div class="reveal" id="sol" hidden><div class="blocks">${t.sol.join('')}</div><p class="note">Deine Lösung darf anders aussehen, wenn sie dasselbe tut.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel extra" style="margin-top:18px">
+    <p class="panel-t"><span>★ Zusatzaufgabe, wenn du fertig bist</span></p>
+    <p>${t.extra.t}</p>
+    <button type="button" class="cbtn" data-r="xsol" aria-expanded="false">Lösung einblenden</button>
+    <div class="reveal" id="xsol" hidden><div class="blocks">${t.extra.sol.join('')}</div></div>
+  </div>
+  <div class="pager">
+    ${cur>0?`<button type="button" class="cbtn" data-go="${cur-1}">← Aufgabe ${cur}</button>`:'<span></span>'}
+    ${cur<4?`<button type="button" class="cbtn primary" data-go="${cur+1}">Aufgabe ${cur+2} →</button>`:''}
+  </div>`;
+  updCnt();
+}
+function updCnt(){
+  const t=TASKS[cur],n=t.steps.filter((_,i)=>done[t.id+'-'+i]).length;
+  const c=document.getElementById('cnt'); if(c)c.textContent=`${n}/${t.steps.length}`;
+}
+function go(i,push=true){
+  cur=Math.max(0,Math.min(4,i));renderNav();render();
+  if(push){try{history.replaceState(null,'','#'+TASKS[cur].id)}catch(e){}}
+}
+
+nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);nav.scrollIntoView({behavior:'smooth',block:'start'})}});
+box.addEventListener('change',e=>{
+  const c=e.target.closest('input[data-k]');if(!c)return;
+  if(c.checked)done[c.dataset.k]=1;else delete done[c.dataset.k];
+  save();updCnt();renderNav();
+});
+box.addEventListener('click',e=>{
+  const r=e.target.closest('[data-r]');
+  if(r){const el=document.getElementById(r.dataset.r),open=el.hidden;el.hidden=!open;r.setAttribute('aria-expanded',open);r.textContent=open?'Lösung ausblenden':'Lösung einblenden';return}
+  const g=e.target.closest('[data-go]');
+  if(g){go(+g.dataset.go);nav.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const o=e.target.closest('.opt');
+  if(o){
+    const q=TASKS[cur].quiz,i=+o.dataset.o,opts=box.querySelectorAll('.opt'),fb=document.getElementById('fb');
+    if(i===q.a){
+      opts.forEach(x=>x.disabled=true);o.classList.add('right');
+      fb.innerHTML=`<p class="fb ok"><b>✓ richtig.</b> ${q.why}</p>`;
+    }else{
+      o.classList.add('wrong');o.disabled=true;
+      fb.innerHTML=`<p class="fb no"><b>✗ noch nicht.</b> Überlege nochmals und versuche eine andere Antwort.</p>`;
+    }
+  }
+});
+document.getElementById('reset').addEventListener('click',()=>{done={};save();renderNav();render()});
+
+const h=location.hash.replace('#','');const hi=TASKS.findIndex(t=>t.id===h);
+go(hi>=0?hi:0,false);
+</script>
+</body>
+</html>
